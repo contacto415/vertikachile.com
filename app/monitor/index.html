@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VERTIKA · Pantalla de obras</title>
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap">
+<style>
+:root{--az:#22303F;--ac:#3D5A80;--am:#F1B434;--gr:#F3F5F8;--ok:#2E9E6A;--tx:#475569}
+/* 1rem = 16px en una pantalla de 1920×1080; todo escala con la pantalla */
+html{font-size:min(0.8333vw,1.4815vh)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--gr);color:var(--az);font-family:Poppins,Arial,sans-serif;height:100vh;overflow:hidden}
+button{font-family:inherit;cursor:pointer}
+button:focus-visible{outline:.2rem solid var(--am);outline-offset:.15rem}
+.raiz{height:100vh;display:flex;flex-direction:column;position:relative}
+.franja{height:.5rem;display:flex;flex:none}.franja i{display:block}
+.cab{flex:none;display:flex;gap:1.5rem;align-items:center;justify-content:space-between;padding:1.1rem 2.25rem 0}
+.marca{display:flex;align-items:center;gap:1rem}
+.marca b{display:block;font-size:.95rem;font-weight:800;letter-spacing:.3rem}
+.marca h1{margin:0;font-size:2.4rem;line-height:1.1}
+.der{display:flex;gap:1.4rem;align-items:center}
+.btnS{font-size:.95rem;font-weight:700;min-height:3rem;padding:0 1.1rem;border-radius:.9rem;border:.12rem solid #D5DCE4;background:#fff;color:var(--az)}
+.btnB{font-size:.95rem;font-weight:700;min-height:3rem;padding:0 1.1rem;border-radius:.9rem;border:.12rem solid #E07B1F;background:#FDE7D3;color:#8A3B00}
+.hora{font-size:2.5rem;font-weight:800;line-height:1;text-align:right}
+.fecha{font-size:.95rem;color:var(--tx);display:flex;align-items:center;gap:.5rem}
+.vivo{width:.6rem;height:.6rem;border-radius:50%;background:var(--ok);animation:vivo 2s ease-in-out infinite}
+.vivo.mal{background:#E07B1F}
+.kpis{flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.1rem;padding:1.1rem 2.25rem 0}
+.kpi{background:#fff;border-radius:1.1rem;padding:.9rem 1.4rem;box-shadow:0 .4rem 1.2rem rgba(34,48,63,.06);display:flex;align-items:center;gap:1.1rem}
+.kpi .v{font-size:3.25rem;font-weight:800;line-height:1}
+.kpi .l{font-size:1.05rem;font-weight:600}.kpi .n{font-size:.88rem;color:#64748B}
+.kpi.alerta .v{color:#B45309;animation:bump 1.2s ease-in-out infinite}
+.cuerpo{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 30rem;gap:1.1rem;padding:1.1rem 2.25rem 1.6rem}
+.obras{min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:1.1rem}
+.obra{background:#fff;border-radius:1.25rem;padding:1.25rem 1.4rem;box-shadow:0 .4rem 1.2rem rgba(34,48,63,.06);display:flex;flex-direction:column;justify-content:space-between;gap:.6rem;overflow:hidden;border-top:.5rem solid var(--c)}
+.obra .s{display:flex;gap:.6rem;justify-content:space-between;align-items:flex-start}
+.obra small{display:block;font-size:.88rem;font-weight:700;color:var(--ac)}
+.obra .nm{font-size:1.5rem;font-weight:700;line-height:1.2}
+.pill{flex:none;font-size:.88rem;font-weight:700;padding:.35rem .9rem;border-radius:99rem;white-space:nowrap}
+.pct{display:flex;align-items:baseline;gap:.75rem;margin-bottom:.6rem}
+.pct b{font-size:3.4rem;font-weight:800;line-height:1}.pct span{font-size:1rem;color:var(--tx)}
+.barra{height:1rem;border-radius:.5rem;background:#E6EBF0;overflow:hidden}.barra i{display:block;height:100%;border-radius:.5rem;background:var(--c)}
+.pie{display:flex;justify-content:space-between;gap:.6rem;font-size:1rem}.pie span{color:#64748B}
+.obra .fin{font-size:1.1rem;font-weight:700;min-height:3.2rem;border-radius:.9rem;border:0;background:var(--ok);color:#fff}
+.lado{min-height:0;display:flex;flex-direction:column;gap:.75rem}
+.lado h2{margin:0;font-size:1.5rem}
+.lista{flex:1;min-height:0;background:#fff;border-radius:1.25rem;box-shadow:0 .4rem 1.2rem rgba(34,48,63,.06);overflow:hidden}
+.ent{padding:1rem 1.1rem;border-bottom:1px solid #E6EBF0;display:flex;gap:.75rem;align-items:flex-start;border-left:.4rem solid transparent}
+.ent.nuevo{border-left-color:var(--am);animation:fila 1.2s ease-in-out infinite}
+.ent small{display:block;font-size:.82rem;font-weight:700;color:var(--ac)}
+.ent .t{font-size:1.12rem;font-weight:600;line-height:1.3}.ent .m{font-size:.88rem;color:var(--tx)}
+.vacio{padding:1.6rem 1.1rem;font-size:1.05rem;color:var(--tx)}
+.velo{position:absolute;inset:0;background:rgba(15,23,32,.55)}
+.borde{position:absolute;inset:0;pointer-events:none;border:.9rem solid var(--am);animation:borde .9s ease-in-out infinite}
+.aviso{position:absolute;left:6%;right:6%;top:8%;bottom:8%;background:var(--az);color:#fff;border-radius:2.25rem;padding:2.5rem 4rem;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:1.2rem;border:.4rem solid var(--am);overflow:hidden;animation:entra .6s ease-out,pulso 1.2s ease-in-out .6s infinite,destello 1.2s ease-in-out .6s infinite}
+.campana{width:8.5rem;height:8.5rem;border-radius:50%;background:var(--am);display:flex;align-items:center;justify-content:center;flex:none}
+.campana svg{width:4.8rem;height:4.8rem;animation:bell 1s ease-in-out infinite;transform-origin:50% 10%}
+.aviso .k{font-size:2.1rem;font-weight:800;letter-spacing:.25rem;color:var(--am)}
+.aviso .tt{font-size:4.25rem;font-weight:800;line-height:1.1;max-width:95rem}
+.aviso.info .tt{font-size:3.2rem}
+.aviso .d{font-size:2rem;color:#C9D3DF}
+.aviso .e{font-size:1.6rem;color:var(--am);font-weight:600}
+.det{width:100%;max-width:88rem;background:rgba(255,255,255,.08);border:.12rem solid rgba(241,180,52,.5);border-radius:1.4rem;padding:1.3rem 1.9rem;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.9rem 2.5rem;text-align:left}
+.det div:first-child{grid-column:1/-1}.det b{display:block;font-size:1.1rem;color:var(--am)}.det span{font-size:1.5rem;line-height:1.4}
+.botones{display:flex;flex-wrap:wrap;gap:1.4rem;justify-content:center;margin-top:.4rem}
+.botones button{font-size:1.9rem;font-weight:800;min-height:6.2rem;padding:0 3rem;border-radius:1.5rem;border:0}
+.b1{background:var(--am);color:var(--az)}.b2{background:transparent;color:#fff;border:.2rem solid #fff!important}.b3{background:var(--ok);color:#fff}
+.setup{position:absolute;inset:0;background:var(--gr);display:flex;align-items:center;justify-content:center}
+.setup form{background:#fff;border-radius:1.5rem;padding:2.5rem;width:36rem;max-width:92vw;box-shadow:0 1rem 3rem rgba(34,48,63,.12);font-size:1.1rem}
+.setup h2{margin:0 0 .6rem;font-size:1.9rem}.setup p{color:var(--tx);margin:0 0 1rem}
+.setup label{display:block;font-size:1rem;font-weight:500;color:var(--tx);margin:.8rem 0 .3rem}
+.setup input{width:100%;font:inherit;font-size:max(16px,1.2rem);padding:.8rem 1rem;border:.12rem solid #D5DCE4;border-radius:.8rem}
+.setup button{width:100%;margin-top:1.2rem;font-size:max(16px,1.25rem);font-weight:700;min-height:3.6rem;border:0;border-radius:.9rem;background:var(--az);color:#fff}
+.setup .est{min-height:1.5rem;margin-top:.8rem;color:#B45309;font-weight:600}
+[hidden]{display:none!important}
+@keyframes entra{0%{transform:translateY(-2.5rem) scale(.94);opacity:0}60%{transform:translateY(.4rem) scale(1.02);opacity:1}100%{transform:none}}
+@keyframes pulso{0%,100%{box-shadow:0 0 0 0 rgba(241,180,52,.85)}50%{box-shadow:0 0 0 1.4rem rgba(241,180,52,0)}}
+@keyframes destello{0%,100%{background:#22303F}50%{background:#2F4560}}
+@keyframes borde{0%,100%{opacity:.25}50%{opacity:1}}
+@keyframes fila{0%,100%{background:#FFF6DD}50%{background:#FFE7A8}}
+@keyframes bell{0%,100%{transform:rotate(0)}15%{transform:rotate(18deg)}30%{transform:rotate(-16deg)}45%{transform:rotate(12deg)}60%{transform:rotate(-8deg)}75%{transform:rotate(4deg)}}
+@keyframes bump{0%,100%{transform:scale(1)}40%{transform:scale(1.25)}}
+@keyframes vivo{0%,100%{opacity:1}50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div class="raiz" id="raiz">
+  <div class="franja"><i style="flex:5;background:#22303F"></i><i style="flex:3;background:#3D5A80"></i><i style="flex:2;background:#F1B434"></i></div>
+  <div class="cab">
+    <div class="marca">
+      <svg style="width:5.25rem;height:3.5rem" viewBox="0 0 120 80" aria-hidden="true"><defs><linearGradient id="vg" gradientUnits="userSpaceOnUse" x1="24" y1="0" x2="98" y2="0"><stop offset="0" stop-color="#22303F"/><stop offset="0.45" stop-color="#3D5A80"/><stop offset="1" stop-color="#F1B434"/></linearGradient></defs><path d="M26,12 Q56,112 98,6" fill="none" stroke="url(#vg)" stroke-width="14" stroke-linecap="round"/></svg>
+      <div><b>VERTIKA</b><h1>Obras en ejecución</h1></div>
+    </div>
+    <div class="der">
+      <button class="btnB" id="btnAudio" type="button" hidden>Toca la pantalla una vez para activar el sonido</button>
+      <button class="btnS" id="btnSonido" type="button">Sonido: activado</button>
+      <div>
+        <div class="hora" id="hora">--:--</div>
+        <div class="fecha"><span class="vivo" id="vivo"></span><span id="fecha"></span><span> · Clínica RedSalud Santiago</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="kpis" id="kpis"></div>
+  <div class="cuerpo">
+    <div class="obras" id="obras"></div>
+    <div class="lado">
+      <h2>Trabajos entrantes</h2>
+      <div class="lista" id="lista"></div>
+    </div>
+  </div>
+  <div id="alerta"></div>
+  <div class="setup" id="setup" hidden>
+    <form id="fSetup">
+      <h2>Configurar pantalla</h2>
+      <p>Se hace una sola vez en esta pantalla.</p>
+      <label for="sNombre">Nombre de la pantalla</label><input id="sNombre" value="Pantalla oficina" required>
+      <label for="sClave">Clave de VERTIKA</label><input id="sClave" type="password" required>
+      <button type="submit">Guardar y comenzar</button>
+      <div class="est" id="sEst" role="status"></div>
+    </form>
+  </div>
+</div>
+
+<script src="../config-avisos.js"></script>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const ls = { get: k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+  const COL = { 'En ejecución': ['#DCE7F5', '#22406B', '#3D5A80'], 'Atrasada': ['#FDE7D3', '#8A3B00', '#E07B1F'], 'Por iniciar': ['#EEF1F5', '#334155', '#94A3B8'], 'Terminación': ['#FFF1CC', '#6B4A00', '#F1B434'], 'Nuevo': ['#FFF1CC', '#6B4A00'], 'Tomado': ['#DCE7F5', '#22406B'], 'Completado': ['#D8EFE4', '#14532D'] };
+  let cfg = { nombre: ls.get('vk-pantalla') || 'Pantalla oficina', clave: ls.get('vk-clave-pantalla') };
+  let datos = { obras: [], trabajos: [] }, info = false, sonido = ls.get('vk-sonido') !== 'no', ctx = null, out = null, beep = null, conectado = true;
+
+  /* ---------- Sonido: campanita de cuatro notas ---------- */
+  function audio() {
+    try {
+      if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); out = ctx.createDynamicsCompressor(); out.connect(ctx.destination); }
+      if (ctx.state === 'suspended') ctx.resume();
+    } catch (e) { ctx = null; }
+    return ctx;
+  }
+  function campana(f, t) {
+    [[1, .32, 1.6], [2, .1, .9], [3, .04, .5]].forEach(([m, v, d]) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(f * m, t);
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+      o.connect(g).connect(out); o.start(t); o.stop(t + d + .05);
+    });
+  }
+  function sonar() {
+    if (!audio()) return;
+    $('btnAudio').hidden = ctx.state === 'running';
+    const t = ctx.currentTime + .02;
+    [[784, 0], [988, .22], [1175, .44], [1568, .66]].forEach(([f, d]) => campana(f, t + d));
+  }
+  const pendientes = () => datos.trabajos.filter(t => t.estado === 'Nuevo');
+  function alarma() {
+    const debe = sonido && pendientes().length > 0;
+    if (debe && !beep) { sonar(); beep = setInterval(sonar, 3200); }
+    if (!debe && beep) { clearInterval(beep); beep = null; }
+    if (!debe) $('btnAudio').hidden = true;
+  }
+  document.addEventListener('pointerdown', () => { if (audio() && ctx.state === 'running') $('btnAudio').hidden = true; });
+  $('btnAudio').addEventListener('click', () => { audio(); });
+  $('btnSonido').addEventListener('click', () => { sonido = !sonido; ls.set('vk-sonido', sonido ? 'si' : 'no'); $('btnSonido').textContent = sonido ? 'Sonido: activado' : 'Sonido: silenciado'; alarma(); });
+  $('btnSonido').textContent = sonido ? 'Sonido: activado' : 'Sonido: silenciado';
+
+  /* ---------- Dibujo ---------- */
+  const minutos = iso => iso ? Math.max(0, Math.round((Date.now() - new Date(iso)) / 60000)) : 0;
+  const espera = iso => { const s = iso ? Math.max(0, Math.round((Date.now() - new Date(iso)) / 1000)) : 0; return s < 60 ? s + ' s' : Math.floor(s / 60) + ' min ' + (s % 60) + ' s'; };
+
+  function pintar() {
+    const obras = datos.obras.slice(0, 6);
+    const activas = datos.obras.filter(o => o.estado !== 'Por iniciar');
+    const atrasadas = datos.obras.filter(o => o.estado === 'Atrasada');
+    const porIniciar = datos.obras.length - activas.length;
+    const prom = activas.length ? Math.round(activas.reduce((a, o) => a + o.avance, 0) / activas.length) : 0;
+    const pend = pendientes();
+    $('kpis').innerHTML = [
+      [activas.length, 'Obras en ejecución', porIniciar ? porIniciar + ' por iniciar' : 'ninguna por iniciar', ''],
+      [prom + '%', 'Avance promedio', 'de las obras en ejecución', ''],
+      [atrasadas.length, 'Obras atrasadas', atrasadas.length ? atrasadas.map(o => o.nombre).join(', ') : 'ninguna', atrasadas.length ? 'style="color:#B45309"' : ''],
+      [pend.length, 'Trabajos sin tomar', pend.length ? 'avisando en pantalla' : 'todo tomado', '']
+    ].map((k, i) => '<div class="kpi' + (i === 3 && pend.length ? ' alerta' : '') + '"><div class="v" ' + k[3] + '>' + esc(k[0]) + '</div><div><div class="l">' + k[1] + '</div><div class="n">' + esc(k[2]) + '</div></div></div>').join('');
+
+    $('obras').innerHTML = obras.length ? obras.map(o => {
+      const c = COL[o.estado] || COL['En ejecución'];
+      return '<div class="obra" style="--c:' + c[2] + '"><div class="s"><div><small>' + esc(o.id) + ' · ' + esc(o.lugar) + '</small><div class="nm">' + esc(o.nombre) + '</div></div>'
+        + '<span class="pill" style="background:' + c[0] + ';color:' + c[1] + '">' + esc(o.estado) + '</span></div>'
+        + '<div><div class="pct"><b>' + esc(o.avance) + '%</b><span>' + esc(o.nota || '') + '</span></div><div class="barra"><i style="width:' + Math.max(0, Math.min(100, o.avance)) + '%"></i></div></div>'
+        + '<div class="pie"><div><span>Supervisor </span><b>' + esc(o.supervisor || '—') + '</b></div><div><span>Término </span><b' + (o.estado === 'Atrasada' ? ' style="color:#B45309"' : '') + '>' + esc(o.termino || '—') + '</b></div></div>'
+        + (o.origen === 'trabajo' ? '<button class="fin" type="button" data-a="completar" data-id="' + esc(o.id) + '">Tarea completada · quitar</button>' : '')
+        + '</div>';
+    }).join('') : '<div class="vacio">No hay obras en ejecución. Agrégalas en la hoja Obras de la planilla.</div>';
+
+    const ent = datos.trabajos.slice(0, 7);
+    $('lista').innerHTML = ent.length ? ent.map(t => {
+      const c = COL[t.estado] || COL.Nuevo;
+      const m = t.estado === 'Nuevo' ? 'hace ' + minutos(t.creado) + ' min' : t.estado.toLowerCase() + (t.tomado_por ? ' por ' + t.tomado_por : '');
+      return '<div class="ent' + (t.estado === 'Nuevo' ? ' nuevo' : '') + '"><div style="flex:1"><small>' + esc(t.id) + ' · ' + esc(t.lugar) + '</small><div class="t">' + esc(t.titulo) + '</div><div class="m">' + esc(t.quien || '') + ' · ' + esc(m) + '</div></div>'
+        + '<span class="pill" style="background:' + c[0] + ';color:' + c[1] + '">' + esc(t.estado) + '</span></div>';
+    }).join('') : '<div class="vacio">No hay trabajos nuevos por ahora.</div>';
+
+    pintarAlerta();
+    alarma();
+  }
+
+  function pintarAlerta() {
+    const pend = pendientes();
+    const a = pend[pend.length - 1];
+    if (!a) { $('alerta').innerHTML = ''; info = false; return; }
+    const txt = pend.length > 1 ? pend.length + ' sin tomar' : 'sin tomar';
+    const yaEsta = $('alerta').dataset.id === a.id;
+    $('alerta').dataset.id = a.id;
+    const html = '<div class="velo"></div><div class="borde"></div><div class="aviso' + (info ? ' info' : '') + '" role="alert" style="' + (yaEsta ? 'animation:pulso 1.2s ease-in-out infinite,destello 1.2s ease-in-out infinite' : '') + '">'
+      + '<div class="campana"><svg viewBox="0 0 24 24" fill="none" stroke="#22303F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></div>'
+      + '<div class="k">NUEVO TRABAJO · ' + esc(a.id) + '</div>'
+      + '<div class="tt">' + esc(a.titulo) + '</div>'
+      + '<div class="d">' + [a.lugar, a.quien ? 'Pide: ' + a.quien : '', a.plazo ? 'Plazo ' + a.plazo : ''].filter(Boolean).map(esc).join(' · ') + '</div>'
+      + '<div class="e">Esperando hace <span id="espera">' + espera(a.creado) + '</span> · ' + txt + '</div>'
+      + (info ? '<div class="det"><div><b>Detalle</b><span>' + esc(a.detalle || '—') + '</span></div><div><b>Contacto</b><span>' + esc(a.contacto || '—') + '</span></div><div><b>Orden de compra</b><span>' + esc(a.oc || '—') + '</span></div></div>' : '')
+      + '<div class="botones"><button class="b1" type="button" data-a="tomar" data-id="' + esc(a.id) + '">Tomar trabajo</button>'
+      + '<button class="b2" type="button" data-a="info">' + (info ? 'Ocultar información' : 'Más información') + '</button>'
+      + '<button class="b3" type="button" data-a="completar" data-id="' + esc(a.id) + '">Tarea completada</button></div></div>';
+    $('alerta').innerHTML = html;
+  }
+
+  /* ---------- Datos ---------- */
+  async function refrescar() {
+    if (!cfg.clave) return;
+    try {
+      const r = await vkApi.estado(cfg.clave);
+      if (!r.ok) { if (/clave/i.test(r.error || '')) { cfg.clave = ''; $('setup').hidden = false; } return; }
+      datos = r; conectado = true; pintar();
+    } catch (e) { conectado = false; }
+    $('vivo').classList.toggle('mal', !conectado);
+  }
+  async function accion(a, id) {
+    if (a === 'info') { info = !info; pintarAlerta(); return; }
+    const t = datos.trabajos.find(x => x.id === id);
+    if (t) { t.estado = a === 'tomar' ? 'Tomado' : 'Completado'; t.tomado_por = t.tomado_por || cfg.nombre; }
+    if (a === 'completar') datos.obras = datos.obras.filter(o => o.id !== id);
+    info = false; pintar();
+    try { await vkApi.enviar({ accion: a, id, quien: cfg.nombre, clave: cfg.clave }); } catch (e) {}
+    refrescar();
+  }
+  document.addEventListener('click', e => { const b = e.target.closest('button[data-a]'); if (b) accion(b.dataset.a, b.dataset.id); });
+
+  $('fSetup').addEventListener('submit', async e => {
+    e.preventDefault();
+    const clave = $('sClave').value.trim();
+    $('sEst').textContent = 'Revisando…';
+    try {
+      const r = await vkApi.estado(clave);
+      if (!r.ok) { $('sEst').textContent = r.error || 'Clave incorrecta'; return; }
+      cfg = { nombre: $('sNombre').value.trim() || 'Pantalla oficina', clave };
+      ls.set('vk-pantalla', cfg.nombre); ls.set('vk-clave-pantalla', clave);
+      $('setup').hidden = true; audio(); datos = r; pintar();
+    } catch (err) { $('sEst').textContent = 'Sin conexión con VERTIKA'; }
+  });
+
+  /* ---------- Reloj y ciclo ---------- */
+  function reloj() {
+    const d = new Date();
+    $('hora').textContent = d.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' });
+    $('fecha').textContent = d.toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' });
+    const p = pendientes(), el = $('espera');
+    if (el && p.length) el.textContent = espera(p[p.length - 1].creado);
+  }
+  reloj(); setInterval(reloj, 1000);
+  if (!cfg.clave) $('setup').hidden = false; else refrescar();
+  setInterval(refrescar, 10000);
+}
+</script>
+</body>
+</html>
