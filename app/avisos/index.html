@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>VERTIKA · Avisos</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#22303F">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="VERTIKA">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap">
+<style>
+:root{--az:#22303F;--ac:#3D5A80;--gr:#F3F5F8;--am:#F1B434;--tx:#475569;--ln:#D5DCE4;--ok:#2E9E6A}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--gr);color:var(--az);font:16px/1.5 Poppins,system-ui,sans-serif;padding-bottom:env(safe-area-inset-bottom)}
+.bar{height:6px;background:linear-gradient(90deg,#22303F 50%,#3D5A80 50% 80%,#F1B434 80%)}
+.w{max-width:600px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 16px 40px}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.top b{display:block;font-size:12px;letter-spacing:4px;font-weight:800}
+.top h1{margin:0;font-size:22px;line-height:1.15}
+.top .yo{margin-left:auto;font-size:13px;color:var(--tx);text-align:right}
+.card{background:#fff;border-radius:18px;padding:16px;box-shadow:0 6px 20px rgba(34,48,63,.07);margin-bottom:14px}
+h2{margin:0 0 8px;font-size:17px}
+p{margin:0 0 10px;color:var(--tx);font-size:14px}
+label{display:block;font-size:13px;font-weight:500;color:var(--tx);margin:8px 0 4px}
+input,textarea{width:100%;font:16px Poppins,sans-serif;border:1.5px solid var(--ln);border-radius:12px;padding:11px 12px;color:var(--az);background:#fff}
+textarea{min-height:80px;resize:vertical}
+input:focus,textarea:focus{outline:0;border-color:var(--ac)}
+button{font:700 16px Poppins,sans-serif;border:0;border-radius:14px;min-height:50px;padding:0 16px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--am);outline-offset:2px}
+.full{width:100%}
+.prim{background:var(--am);color:var(--az)}.dark{background:var(--az);color:#fff}.verde{background:var(--ok);color:#fff}.sec{background:#fff;color:var(--az);border:1.5px solid var(--ln)}
+.estado{font-size:14px;font-weight:600;color:var(--ac);margin-top:8px;min-height:21px}
+.trab{border-radius:16px;padding:14px;margin-bottom:10px;border:1.5px solid #E6EBF0}
+.trab.nuevo{background:#FFF8E6;border:2px solid var(--am);animation:late 1.4s ease-in-out infinite}
+.trab small{display:block;font-size:12px;font-weight:700;color:var(--ac)}
+.trab .tt{font-size:17px;font-weight:700;line-height:1.25;margin:2px 0 4px}
+.trab .meta{font-size:13px;color:var(--tx)}
+.trab dl{margin:10px 0 0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;font-size:13px}
+.trab dt{color:#64748B}.trab dd{margin:0}
+.acc{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:12px}
+.acc button{min-height:48px;font-size:15px}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px}
+.vacio{font-size:14px;color:var(--tx);padding:6px 0}
+.ok{color:var(--ok)}
+details summary{cursor:pointer;font-weight:700;font-size:17px;list-style:none;min-height:44px;display:flex;align-items:center}
+details summary::-webkit-details-marker{display:none}
+details summary::after{content:'+';margin-left:auto;font-size:24px;color:var(--ac)}
+details[open] summary::after{content:'–'}
+[hidden]{display:none!important}
+@keyframes late{0%,100%{border-color:#F1B434}50%{border-color:#FFE7A8}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div class="bar"></div>
+<div class="w">
+  <div class="top">
+    <img src="icon-192.png" width="48" height="48" alt="">
+    <div><b>VERTIKA</b><h1>Avisos de trabajos</h1></div>
+    <div class="yo" id="yo"></div>
+  </div>
+
+  <div class="card" id="pasoIos" hidden style="border-left:6px solid var(--am)">
+    <h2>Primero, instala la app</h2>
+    <p>En iPhone los avisos solo funcionan con la app instalada. Toca <b>Compartir</b> › <b>Agregar a inicio</b> › <b>Agregar</b>, y abre VERTIKA desde el ícono nuevo.</p>
+  </div>
+
+  <form class="card" id="setup" hidden>
+    <h2>Configurar este celular</h2>
+    <p>Se hace una sola vez. Tu nombre aparece cuando tomas un trabajo.</p>
+    <label for="fNombre">Tu nombre</label><input id="fNombre" autocomplete="name" required>
+    <label for="fClave">Clave de VERTIKA</label><input id="fClave" type="password" autocomplete="current-password" required>
+    <button class="dark full" type="submit" style="margin-top:12px">Guardar</button>
+    <div class="estado" id="estSetup" role="status"></div>
+  </form>
+
+  <div id="app" hidden>
+    <div class="card" id="cardAvisos">
+      <h2 id="avTitulo">Activa los avisos</h2>
+      <p id="avTexto">Así te llegan los trabajos nuevos aunque el teléfono esté bloqueado y la app cerrada.</p>
+      <button class="prim full" id="activar" type="button">Activar avisos</button>
+      <div class="estado" id="estAvisos" role="status"></div>
+    </div>
+
+    <div class="card">
+      <h2>Trabajos nuevos</h2>
+      <div id="nuevos"></div>
+    </div>
+
+    <div class="card">
+      <h2>Tomados</h2>
+      <div id="tomados"></div>
+    </div>
+
+    <details class="card">
+      <summary>Registrar trabajo nuevo</summary>
+      <form id="formNuevo">
+        <label for="nTitulo">Qué hay que hacer</label><input id="nTitulo" required>
+        <label for="nLugar">Lugar</label><input id="nLugar">
+        <label for="nQuien">Quién lo pide</label><input id="nQuien">
+        <label for="nPlazo">Plazo</label><input id="nPlazo" placeholder="Ej: 3 días">
+        <label for="nDetalle">Detalle</label><textarea id="nDetalle"></textarea>
+        <label for="nContacto">Contacto</label><input id="nContacto">
+        <label for="nOc">Orden de compra</label><input id="nOc">
+        <button class="dark full" type="submit" style="margin-top:12px">Registrar y avisar a todos</button>
+        <div class="estado" id="estNuevo" role="status"></div>
+      </form>
+    </details>
+
+    <details class="card">
+      <summary>Ajustes</summary>
+      <p>Configurado como <b id="ajNombre"></b>.</p>
+      <div class="acc">
+        <button class="sec" id="probar" type="button">Probar aviso en este celular</button>
+        <button class="sec" id="cambiar" type="button">Cambiar nombre o clave</button>
+      </div>
+      <div class="estado" id="estAj" role="status"></div>
+    </details>
+  </div>
+</div>
+
+<script src="../config-avisos.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const ls = { get: k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+  const esIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const instalada = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  let cfg = { nombre: ls.get('vk-nombre'), clave: ls.get('vk-clave') };
+  let datos = { trabajos: [], obras: [] }, abierto = '', reg = null;
+
+  if (esIOS && !instalada) $('pasoIos').hidden = false;
+
+  async function sw() {
+    if (!('serviceWorker' in navigator)) throw new Error('Este navegador no admite avisos.');
+    reg = reg || await navigator.serviceWorker.register('sw.js');
+    await navigator.serviceWorker.ready;
+    return reg;
+  }
+  async function enviarConfigSW() {
+    try { const r = await sw(); (r.active || navigator.serviceWorker.controller).postMessage({ tipo: 'config', config: { api: VERTIKA.API, clave: cfg.clave, nombre: cfg.nombre } }); } catch (e) {}
+  }
+
+  function mostrar() {
+    const listo = cfg.nombre && cfg.clave;
+    $('setup').hidden = !!listo;
+    $('app').hidden = !listo;
+    $('yo').textContent = listo ? cfg.nombre : '';
+    $('ajNombre').textContent = cfg.nombre;
+    const perm = 'Notification' in window ? Notification.permission : 'no';
+    const activos = perm === 'granted' && ls.get('vk-token');
+    $('avTitulo').textContent = activos ? 'Avisos activados' : 'Activa los avisos';
+    $('avTexto').textContent = activos ? 'Te llegan los trabajos nuevos aunque la app esté cerrada.' : 'Así te llegan los trabajos nuevos aunque el teléfono esté bloqueado y la app cerrada.';
+    $('activar').hidden = !!activos;
+    $('cardAvisos').style.borderLeft = activos ? '6px solid #2E9E6A' : '6px solid #F1B434';
+  }
+
+  $('setup').addEventListener('submit', async e => {
+    e.preventDefault();
+    $('estSetup').textContent = 'Revisando la clave…';
+    const nombre = $('fNombre').value.trim(), clave = $('fClave').value.trim();
+    try {
+      const r = await vkApi.estado(clave);
+      if (!r.ok) { $('estSetup').textContent = r.error || 'Clave incorrecta.'; return; }
+      cfg = { nombre, clave };
+      ls.set('vk-nombre', nombre); ls.set('vk-clave', clave);
+      datos = r; mostrar(); pintar(); enviarConfigSW();
+    } catch (err) { $('estSetup').textContent = 'No hay conexión con VERTIKA. Revisa internet.'; }
+  });
+
+  $('activar').addEventListener('click', async () => {
+    const est = $('estAvisos');
+    try {
+      if (!('Notification' in window)) { est.textContent = esIOS ? 'Instala la app primero (arriba) y ábrela desde el ícono.' : 'Este navegador no admite avisos. Usa Chrome.'; return; }
+      est.textContent = 'Activando…';
+      const r = await sw();
+      const p = await Notification.requestPermission();
+      if (p !== 'granted') { est.textContent = 'No se dio permiso. Actívalo en Ajustes › Notificaciones › VERTIKA.'; return; }
+      if (!firebase.apps.length) firebase.initializeApp(VERTIKA.FIREBASE);
+      const token = await firebase.messaging().getToken({ vapidKey: VERTIKA.VAPID, serviceWorkerRegistration: r });
+      if (!token) throw new Error('Firebase no entregó el registro');
+      const res = await vkApi.enviar({ accion: 'registrar', token, nombre: cfg.nombre, plataforma: esIOS ? 'iPhone' : (/android/i.test(navigator.userAgent) ? 'Android' : 'Computador'), clave: cfg.clave });
+      if (!res.ok) throw new Error(res.error);
+      ls.set('vk-token', token);
+      await enviarConfigSW();
+      est.textContent = 'Listo. Este celular recibirá los avisos.';
+      mostrar();
+    } catch (err) { est.textContent = 'No se pudo activar: ' + err.message; }
+  });
+
+  function ficha(t, botones) {
+    const nuevo = t.estado === 'Nuevo';
+    const abiertoEste = abierto === t.id;
+    const hace = t.creado ? Math.max(0, Math.round((Date.now() - new Date(t.creado)) / 60000)) : null;
+    return '<div class="trab' + (nuevo ? ' nuevo' : '') + '" id="t-' + esc(t.id) + '">'
+      + '<small>' + esc(t.id) + ' · ' + esc(t.lugar) + '</small>'
+      + '<div class="tt">' + esc(t.titulo) + '</div>'
+      + '<div class="meta">' + (t.quien ? 'Pide: ' + esc(t.quien) + ' · ' : '') + (t.plazo ? 'Plazo ' + esc(t.plazo) + ' · ' : '')
+      + (nuevo ? (hace != null ? 'hace ' + hace + ' min' : '') : 'Tomado por ' + esc(t.tomado_por || '—')) + '</div>'
+      + (abiertoEste ? '<dl><dt>Detalle</dt><dd>' + esc(t.detalle || '—') + '</dd><dt>Contacto</dt><dd>' + esc(t.contacto || '—') + '</dd><dt>OC</dt><dd>' + esc(t.oc || '—') + '</dd></dl>' : '')
+      + '<div class="acc">' + botones.map(b => '<button type="button" class="' + b[2] + '" data-a="' + b[0] + '" data-id="' + esc(t.id) + '">' + b[1] + '</button>').join('') + '</div></div>';
+  }
+
+  function pintar() {
+    const nuevos = datos.trabajos.filter(t => t.estado === 'Nuevo');
+    const tomados = datos.trabajos.filter(t => t.estado === 'Tomado');
+    $('nuevos').innerHTML = nuevos.length ? nuevos.map(t => ficha(t, [['tomar', 'Tomar trabajo', 'prim'], ['info', abierto === t.id ? 'Ocultar información' : 'Más información', 'sec'], ['completar', 'Tarea completada', 'verde']])).join('')
+      : '<div class="vacio">No hay trabajos nuevos.</div>';
+    $('tomados').innerHTML = tomados.length ? tomados.map(t => ficha(t, [['info', abierto === t.id ? 'Ocultar información' : 'Más información', 'sec'], ['completar', 'Tarea completada', 'verde']])).join('')
+      : '<div class="vacio">No hay trabajos tomados pendientes.</div>';
+  }
+
+  async function refrescar() {
+    if (!cfg.clave) return;
+    try { const r = await vkApi.estado(cfg.clave); if (r.ok) { datos = r; pintar(); } } catch (e) {}
+  }
+
+  async function accion(a, id) {
+    if (a === 'info') { abierto = abierto === id ? '' : id; pintar(); return; }
+    const t = datos.trabajos.find(x => x.id === id);
+    if (t) { t.estado = a === 'tomar' ? 'Tomado' : 'Completado'; t.tomado_por = t.tomado_por || cfg.nombre; pintar(); }
+    try {
+      const r = await vkApi.enviar({ accion: a, id, quien: cfg.nombre, clave: cfg.clave });
+      if (!r.ok) alertaSuave(r.error);
+    } catch (e) { alertaSuave('Sin conexión. Intenta de nuevo.'); }
+    refrescar();
+  }
+  function alertaSuave(m) { $('estAj').textContent = m; const n = $('nuevos'); n.insertAdjacentHTML('afterbegin', '<div class="estado" role="status">' + esc(m) + '</div>'); }
+
+  document.addEventListener('click', e => {
+    const b = e.target.closest('button[data-a]');
+    if (b) accion(b.dataset.a, b.dataset.id);
+  });
+
+  $('formNuevo').addEventListener('submit', async e => {
+    e.preventDefault();
+    const v = id => $(id).value.trim();
+    $('estNuevo').textContent = 'Registrando…';
+    try {
+      const r = await vkApi.enviar({ accion: 'nuevo', clave: cfg.clave, titulo: v('nTitulo'), lugar: v('nLugar'), quien: v('nQuien'), plazo: v('nPlazo'), detalle: v('nDetalle'), contacto: v('nContacto'), oc: v('nOc') });
+      if (!r.ok) throw new Error(r.error);
+      $('estNuevo').textContent = 'Registrado como ' + r.id + '. Se avisó a todos.';
+      e.target.reset(); refrescar();
+    } catch (err) { $('estNuevo').textContent = 'No se pudo registrar: ' + err.message; }
+  });
+
+  $('probar').addEventListener('click', async () => {
+    try {
+      if (!('Notification' in window) || Notification.permission !== 'granted') { $('estAj').textContent = 'Primero activa los avisos.'; return; }
+      const r = await sw();
+      (r.active || navigator.serviceWorker.controller).postMessage({ tipo: 'prueba', trabajo: { id: 'PRUEBA', titulo: 'Aviso de prueba en este celular', lugar: 'VERTIKA', plazo: 'hoy' } });
+      $('estAj').textContent = 'Aviso de prueba enviado a este celular.';
+    } catch (e) { $('estAj').textContent = 'No se pudo: ' + e.message; }
+  });
+  $('cambiar').addEventListener('click', () => { $('fNombre').value = cfg.nombre; $('fClave').value = ''; cfg = { nombre: '', clave: '' }; mostrar(); });
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.addEventListener('message', e => {
+      const d = e.data || {};
+      if (d.tipo === 'refrescar') refrescar();
+      if (d.tipo === 'accion') { abierto = d.id; refrescar().then(() => { const el = document.getElementById('t-' + d.id); if (el) el.scrollIntoView({ behavior: 'smooth' }); }); if (d.accion === 'tomar' || d.accion === 'completar') accion(d.accion, d.id); }
+    });
+    navigator.serviceWorker.getRegistration().then(r => { if (r) { reg = r; enviarConfigSW(); } });
+  }
+
+  const q = new URLSearchParams(location.search);
+  mostrar();
+  refrescar().then(() => {
+    if (q.get('id')) {
+      abierto = q.get('id');
+      if (q.get('accion') === 'tomar' || q.get('accion') === 'completar') accion(q.get('accion'), q.get('id')); else pintar();
+      history.replaceState(null, '', location.pathname);
+    }
+  });
+  setInterval(() => { if (document.visibilityState === 'visible') refrescar(); }, 20000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refrescar(); });
+}
+</script>
+</body>
+</html>

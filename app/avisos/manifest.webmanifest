@@ -1,0 +1,16 @@
+{
+  "name": "VERTIKA · Avisos de trabajos",
+  "short_name": "VERTIKA",
+  "description": "Avisos de trabajos nuevos y obras de VERTIKA",
+  "lang": "es-CL",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F3F5F8",
+  "theme_color": "#22303F",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
