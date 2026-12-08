@@ -494,6 +494,9 @@ function render() {
   if (S.datos.avisos && S.datos.avisos.length && !S.avisado) { S.avisado = true; toast('Aviso: ' + S.datos.avisos[0], true); }
 }
 
+// Un costo es deuda real solo si es GENERAL o de un trabajo adjudicado; si el presupuesto está Enviado/Rechazado es solo una cotización
+const esCotizacion = c => { const n = String(c.num || '').toUpperCase(); if (!n || n === 'GENERAL') return false; const p = (S.datos.presupuestos || []).find(x => String(x.num) === String(c.num)); return !p || !ADJ.includes(p.estado); };
+const deuda = c => esCotizacion(c) ? 0 : (Number(c.porPagar) || 0);
 // Caja en neto (lo que entró y salió de verdad) y caja auxiliar de IVA aparte
 function cajaCalc() {
   const D = S.datos, iva = D.config.iva || .19, K = calc(D);
@@ -502,7 +505,7 @@ function cajaCalc() {
   D.costos.forEach(c => { const pg = Number(c.pagado) || 0; if (!pg || !c.total) return; const fr = pg / c.total; pagadoNeto += c.neto * fr; ivaPagado += (c.iva || 0) * fr; });
   const meses = Math.max(0, diasEntre(K.desde + '-01', hoyYM() + '-01') / 30.4 + 1) | 0;
   const fijos = K.fijosMes * meses, resFijos = K.fijosMes * (D.config.mesesReserva || 0);
-  const porPagar = D.costos.reduce((s, c) => s + (Number(c.porPagar) || 0), 0), saldo = Number(D.config.saldo) || 0;
+  const porPagar = D.costos.reduce((s, c) => s + deuda(c), 0), saldo = Number(D.config.saldo) || 0;
   const operativa = cobradoNeto - pagadoNeto - fijos, ivaNeto = ivaCobrado - ivaPagado;
   const disponible = saldo - Math.max(0, ivaNeto) - porPagar - resFijos;
   const r = x => Math.round(x);
@@ -600,19 +603,19 @@ function vPpto() {
 
 function vCostos() {
   const D = S.datos, f = S.filtroC;
-  const lista = D.costos.filter(c => f === 'Todos' || (f === 'Por pagar' ? c.porPagar > 0 : String(c.num).toUpperCase() === 'GENERAL')).sort((a, b) => (b.fecha || '').localeCompare(a.fecha || ''));
+  const lista = D.costos.filter(c => f === 'Todos' || (f === 'Por pagar' ? deuda(c) > 0 : String(c.num).toUpperCase() === 'GENERAL')).sort((a, b) => (b.fecha || '').localeCompare(a.fecha || ''));
   return `<div>
-  <div class="titulo"><div><div class="k">Finanzas VERTIKA</div><h2>Costos y compras</h2><p>Compras de cada trabajo (por N.º de presupuesto) o gastos GENERAL de la empresa.</p></div>
+  <div class="titulo"><div><div class="k">Finanzas VERTIKA</div><h2>Costos y compras</h2><p>Compras de cada trabajo o gastos GENERAL. Los costos de presupuestos aún no aprobados son solo cotizaciones: no cuentan como deuda.</p></div>
     <button class="btn gold" id="bNuevoC">+ Nuevo costo</button></div>
   <div class="barra"><div class="chips">${['Todos', 'Por pagar', 'GENERAL'].map(e => `<button class="chip ${f === e ? 'on' : ''}" data-fc="${e}">${e}</button>`).join('')}</div>
-    <span class="pill bad">Por pagar: ${fmt(D.costos.reduce((s, c) => s + c.porPagar, 0))}</span></div>
+    <span class="pill bad">Por pagar: ${fmt(D.costos.reduce((s, c) => s + deuda(c), 0))}</span></div>
   <div class="tabla">
     <div class="it th"><span>Ppto.</span><span>Proveedor y detalle</span><span class="e">Estado</span><span style="text-align:right">Neto</span><span style="text-align:right">Por pagar</span></div>
     ${lista.length ? lista.map(c => `<button class="it" data-c="${c.fila}"><span class="nn" style="font-size:${String(c.num).length > 4 ? '10.5px' : '14px'}">${esc(c.num)}</span>
-      <span><div class="t">${esc(c.proveedor || '—')}</div><div class="s">${esc(c.descripcion)} · ${fDMY(c.fecha)}${c.conFactura === 'No' ? ' · sin factura' : ''}</div><span class="solo-m">${c.porPagar > 0 ? '<span class="pill bad">Por pagar ' + fmt(c.porPagar) + '</span>' : '<span class="pill ok">Pagado</span>'}</span></span>
-      <span class="e">${c.porPagar > 0 ? '<span class="pill bad">Por pagar</span>' : '<span class="pill ok">Pagado</span>'}${c.respaldo ? ' <span class="pill acc">PDF</span>' : ''}</span>
+      <span><div class="t">${esc(c.proveedor || '—')}</div><div class="s">${esc(c.descripcion)} · ${fDMY(c.fecha)}${c.conFactura === 'No' ? ' · sin factura' : ''}</div><span class="solo-m">${esCotizacion(c) ? '<span class="pill mute">Cotización</span>' : c.porPagar > 0 ? '<span class="pill bad">Por pagar ' + fmt(c.porPagar) + '</span>' : '<span class="pill ok">Pagado</span>'}</span></span>
+      <span class="e">${esCotizacion(c) ? '<span class="pill mute">Cotización</span>' : c.porPagar > 0 ? '<span class="pill bad">Por pagar</span>' : '<span class="pill ok">Pagado</span>'}${c.respaldo ? ' <span class="pill acc">PDF</span>' : ''}</span>
       <span class="m">${fmt(c.neto)}<small>${fmt(c.total)} total</small></span>
-      <span class="m hide-m" style="color:${c.porPagar > 0 ? 'var(--bad)' : 'var(--muted)'}">${fmt(c.porPagar)}</span></button>`).join('') : '<div class="empty">No hay costos con este filtro.</div>'}
+      <span class="m hide-m" style="color:${deuda(c) > 0 ? 'var(--bad)' : 'var(--muted)'}">${fmt(deuda(c))}</span></button>`).join('') : '<div class="empty">No hay costos con este filtro.</div>'}
   </div></div>`;
 }
 
@@ -1051,7 +1054,7 @@ function ivaMeses(n) {
 function vFacturacion() {
   const D = S.datos, hoy = hoyISO();
   const cobrar = D.presupuestos.filter(p => ADJ.includes(p.estado)).map(p => { const vence = p.fechaFactura ? sumaDias(p.fechaFactura, p.diasPago || 30) : ''; const saldo = Math.max(0, p.total - (p.cobrado || 0)); return Object.assign({ vence, saldo, atraso: vence && vence < hoy && saldo > 0 ? diasEntre(vence, hoy) : 0 }, p); }).sort((a, b) => b.atraso - a.atraso || String(b.num).localeCompare(String(a.num)));
-  const porPagar = D.costos.filter(c => c.porPagar > 0).sort((a, b) => (a.fecha || '').localeCompare(b.fecha || ''));
+  const porPagar = D.costos.filter(c => deuda(c) > 0).sort((a, b) => (a.fecha || '').localeCompare(b.fecha || ''));
   const iva = ivaMeses(6), ivaAct = iva[iva.length - 2] || iva[0];
   const tot = (l, k) => l.reduce((s, x) => s + (x[k] || 0), 0);
   const est = p => p.saldo <= 0 ? '<span class="pill ok">Pagada</span>' : !p.fechaFactura ? '<span class="pill gold">Sin facturar</span>' : p.atraso ? `<span class="pill bad">Vencida ${p.atraso} d</span>` : '<span class="pill acc">Por cobrar</span>';
