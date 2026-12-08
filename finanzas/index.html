@@ -490,6 +490,7 @@ function render() {
   v.firstElementChild && v.firstElementChild.classList.add('up');
   if (S.vista === 'editor') autoAltura();
   badges();
+  if (S.vista === 'inventario' && !dlg.open) setTimeout(() => { const b = $('#iBus'); if (b && document.activeElement.tagName !== 'SELECT' && document.activeElement.tagName !== 'INPUT') b.focus(); }, 50);
   if (S.datos.avisos && S.datos.avisos.length && !S.avisado) { S.avisado = true; toast('Aviso: ' + S.datos.avisos[0], true); }
 }
 
@@ -1141,19 +1142,28 @@ function formPersona(e) {
 /* ----- Inventario ----- */
 function stockDe(cod) { return L('movInv').filter(m => String(m.codigo) === String(cod)).reduce((s, m) => s + (m.tipo === 'Salida' ? -1 : 1) * (Number(m.cantidad) || 0), 0); }
 function vInventario() {
+  S.rapido = S.rapido || { on: false, tipo: 'Salida', cant: 1, obra: '' };
   const q = (S.invQ || '').toLowerCase(), items = L('inventario').map(i => Object.assign({ stock: stockDe(i.codigo) }, i));
   const ver = items.filter(i => !q || String(i.codigo).toLowerCase().includes(q) || String(i.material).toLowerCase().includes(q) || String(i.categoria).toLowerCase().includes(q)).sort((a, b) => ((a.stock <= (Number(a.minimo) || 0)) ? 0 : 1) - ((b.stock <= (Number(b.minimo) || 0)) ? 0 : 1) || String(a.material).localeCompare(String(b.material)));
   const bajos = items.filter(i => Number(i.minimo) > 0 && i.stock <= Number(i.minimo)), valor = items.reduce((s, i) => s + Math.max(0, i.stock) * (Number(i.costo) || 0), 0);
   const movs = L('movInv').slice(-12).reverse();
   return `<div>
-  <div class="titulo"><div><div class="k">Recursos</div><h2>Inventario de bodega</h2><p>Escanea con el lector USB o la cámara, registra entradas y salidas por obra e imprime etiquetas.</p></div>
+  <div class="titulo"><div><div class="k">Recursos</div><h2>Inventario de bodega</h2><p>Escanea el código de barras que trae cada producto. Si no está en bodega, se abre su ficha para crearlo con ese mismo código. Etiquetas propias solo para lo que no trae código.</p></div>
     <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn ghost" id="iEtiq">Etiquetas</button><button class="btn gold" id="iNuevo">+ Material</button></div></div>
   <div class="kpis" style="grid-template-columns:repeat(3,minmax(0,1fr))">
     <div class="card kpi" style="--c:${C_ING}"><div class="l">Materiales</div><div class="v">${items.length}</div><div class="n">en bodega</div></div>
     <div class="card kpi" style="--c:#d93b30"><div class="l">Bajo el mínimo</div><div class="v" style="color:${bajos.length ? 'var(--bad)' : 'inherit'}">${bajos.length}</div><div class="n">${bajos.slice(0, 3).map(i => esc(i.material)).join(', ') || 'Todo en orden'}</div></div>
     <div class="card kpi" style="--c:${C_GAS}"><div class="l">Valor en bodega</div><div class="v">${fmt(valor)}</div><div class="n">stock × costo unitario</div></div>
   </div>
-  <div class="barra" style="flex-wrap:nowrap"><input id="iBus" value="${esc(S.invQ || '')}" placeholder="Escanea o escribe código / material y presiona Enter" style="flex:1;border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;font-size:15px;background:#fff" autocomplete="off">
+  <div class="card" style="margin-bottom:14px;padding:14px 16px;border:2px solid ${S.rapido.on ? 'var(--acc2)' : 'transparent'}">
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <button class="sw ${S.rapido.on ? 'on' : ''}" id="rOn" aria-label="Modo escaneo rápido"></button><b style="font-size:14px">Modo escaneo rápido</b>
+      <span style="font-size:12.5px;color:var(--muted);flex:1;min-width:180px">${S.rapido.on ? 'Cada código que escanees se registra solo, sin abrir nada.' : 'Actívalo para registrar salidas o entradas con solo escanear.'}</span>
+      ${S.rapido.on ? `<select id="rTipo" style="border:1.5px solid var(--line);border-radius:10px;padding:8px">${['Salida', 'Entrada'].map(x => `<option ${x === S.rapido.tipo ? 'selected' : ''}>${x}</option>`).join('')}</select>
+      <input id="rCant" type="number" min="0" step="any" value="${S.rapido.cant}" title="Cantidad por escaneo" style="width:70px;border:1.5px solid var(--line);border-radius:10px;padding:8px">
+      <select id="rObra" style="border:1.5px solid var(--line);border-radius:10px;padding:8px;max-width:220px">${['', 'GENERAL', ...L('obras').filter(o => !['Terminada', 'Pagada'].includes(o.estado)).map(o => o.presupuestoId || o.nombre)].map(x => `<option value="${esc(x)}" ${String(x) === String(S.rapido.obra) ? 'selected' : ''}>${x ? esc(x) : 'Obra…'}</option>`).join('')}</select>` : ''}
+    </div></div>
+  <div class="barra" style="flex-wrap:nowrap"><input id="iBus" value="${esc(S.invQ || '')}" placeholder="${S.rapido.on ? 'Escanea aquí →' : 'Escanea o escribe código / material y presiona Enter'}" style="flex:1;border:2px solid ${S.rapido.on ? 'var(--acc2)' : 'var(--line)'};border-radius:12px;padding:12px 14px;font-size:15px;background:#fff" autocomplete="off" autofocus>
     ${'BarcodeDetector' in window ? '<button class="btn" id="iCam">Cámara</button>' : ''}</div>
   <div class="g-main"><div class="tabla">
     <div class="it th"><span>Código</span><span>Material</span><span class="e">Estado</span><span style="text-align:right">Stock</span><span style="text-align:right">Mínimo</span></div>
@@ -1171,15 +1181,15 @@ function formMaterial(i, codigoNuevo) {
       <div class="g2"><div class="f"><label>Obra</label><select id="mvO">${obras.map(x => `<option value="${esc(x)}">${esc(x || '—')}</option>`).join('')}</select></div><div class="f"><label>Quién</label><input id="mvP" list="dlPersInv"></div></div>
       <datalist id="dlPersInv">${L('equipo').map(e => `<option value="${esc(e.nombre)}">`).join('')}</datalist>
       <button type="button" class="btn sm" id="mvOk">Registrar ${'movimiento'}</button></div>`}
-    <div class="g2"><div class="f"><label>Código (etiqueta)</label><input id="iCod" value="${esc(i.codigo)}" ${nuevo ? '' : 'disabled'}></div><div class="f"><label>Unidad</label><input id="iUni" value="${esc(i.unidad)}"></div></div>
+    <div class="g2"><div class="f"><label>Código de barras del producto</label><input id="iCod" placeholder="Escanéalo aquí" value="${esc(i.codigo)}" ${nuevo ? '' : 'disabled'}></div><div class="f"><label>Unidad</label><input id="iUni" value="${esc(i.unidad)}"></div></div>
     <div class="f"><label>Material</label><input id="iMat" value="${esc(i.material)}"></div>
     <div class="g2"><div class="f"><label>Categoría</label><input id="iCat" value="${esc(i.categoria)}" placeholder="Volcanita, pintura, eléctrico…"></div><div class="f"><label>Ubicación en bodega</label><input id="iUbi" value="${esc(i.ubicacion)}"></div></div>
     <div class="g2"><div class="f"><label>Stock mínimo (alerta)</label><input id="iMin" type="number" step="any" value="${i.minimo}"></div><div class="f"><label>Costo unitario neto ($)</label><input id="iCos" type="number" value="${i.costo}"></div></div>
     ${nuevo ? '<div class="f"><label>Stock inicial</label><input id="iIni" type="number" step="any" placeholder="0"></div>' : ''}`;
   abrir(nuevo ? 'Nuevo material' : esc(i.material), esc(i.codigo), cuerpo, async () => {
-    const d = { _fila: i._fila, codigo: (val('iCod') || '').toUpperCase().replace(/[^A-Z0-9.\- ]/g, ''), material: val('iMat'), categoria: val('iCat'), unidad: val('iUni'), minimo: Number(val('iMin')) || 0, ubicacion: val('iUbi'), costo: Number(val('iCos')) || 0 };
+    const d = { _fila: i._fila, codigo: String(val('iCod') || '').trim(), material: val('iMat'), categoria: val('iCat'), unidad: val('iUni'), minimo: Number(val('iMin')) || 0, ubicacion: val('iUbi'), costo: Number(val('iCos')) || 0 };
     if (!d.codigo || !d.material) { toast('Falta código o material.', true); return false; }
-    if (nuevo && L('inventario').some(x => String(x.codigo) === d.codigo)) { toast('Ese código ya existe.', true); return false; }
+    if (nuevo && L('inventario').some(x => String(x.codigo).toUpperCase() === d.codigo.toUpperCase())) { toast('Ese código ya existe.', true); return false; }
     const ok = await guardarT('Inventario', d, 'Material guardado');
     const ini = nuevo ? Number(val('iIni')) || 0 : 0;
     if (ok && ini) await guardarT('MovInventario', { fecha: hoyISO(), codigo: d.codigo, material: d.material, tipo: 'Entrada', cantidad: ini, nota: 'Stock inicial' });
@@ -1194,7 +1204,7 @@ function formMaterial(i, codigoNuevo) {
   };
 }
 async function escanearCamara() {
-  const det = new BarcodeDetector({ formats: ['code_39', 'code_128', 'ean_13', 'qr_code'] });
+  const det = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'itf', 'qr_code'] });
   const ov = document.createElement('div'); ov.style.cssText = 'position:fixed;inset:0;z-index:80;background:rgba(34,48,63,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px';
   ov.innerHTML = '<video playsinline style="width:min(92vw,520px);border-radius:18px;border:3px solid #F1B434"></video><button class="btn gold">Cerrar</button>';
   document.body.appendChild(ov); const v = ov.querySelector('video'); let st, vivo = true;
@@ -1204,9 +1214,19 @@ async function escanearCamara() {
   catch (e) { cerrar(); toast('No pude abrir la cámara' + (location.protocol === 'http:' ? ' (necesita https; usa el lector USB mientras tanto)' : ''), true); return; }
   while (vivo) { try { const r = await det.detect(v); if (r.length) { cerrar(); buscarCodigo(r[0].rawValue); return; } } catch (e) {} await new Promise(r => setTimeout(r, 250)); }
 }
+function pitido(ok) { try { const ac = new (window.AudioContext || window.webkitAudioContext)(), o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = ok ? 1250 : 330; o.connect(g); g.connect(ac.destination); g.gain.value = .12; o.start(); o.stop(ac.currentTime + (ok ? .12 : .35)); } catch (e) {} }
+async function movRapido(i) {
+  const r = S.rapido, c = Number(r.cant) || 1, st = stockDe(i.codigo);
+  if (r.tipo === 'Salida' && c > st) { pitido(false); toast('Sin stock suficiente de ' + i.material + ' (quedan ' + st + ')', true); return; }
+  pitido(true);
+  await guardarT('MovInventario', { fecha: hoyISO(), codigo: i.codigo, material: i.material, tipo: r.tipo, cantidad: c, obra: r.obra, persona: '' }, `${r.tipo} ${c} ${i.unidad || ''} · ${i.material} · quedan ${st + (r.tipo === 'Salida' ? -c : c)}`);
+}
 function buscarCodigo(c) {
   c = String(c || '').trim(); const i = L('inventario').find(x => String(x.codigo).toUpperCase() === c.toUpperCase());
-  if (i) { S.invQ = ''; render(); formMaterial(i); } else { S.invQ = c; render(); }
+  if (S.rapido && S.rapido.on && c) { const b = $('#iBus'); if (b) b.value = ''; if (i) { movRapido(i); return; } pitido(false); toast('Producto nuevo: completa su ficha y queda listo para escanear.'); formMaterial(null, c); return; }
+  if (i) { S.invQ = ''; render(); formMaterial(i); return; }
+  if (/^[0-9A-Za-z.\-]{6,}$/.test(c) && !/\s/.test(c)) { S.invQ = ''; render(); toast('Código nuevo: completa la ficha del producto.'); formMaterial(null, c); return; }
+  S.invQ = c; render();
 }
 // Code 39 (lo leen todos los lectores USB)
 const C39 = { '0': '101001101101', '1': '110100101011', '2': '101100101011', '3': '110110010101', '4': '101001101011', '5': '110100110101', '6': '101100110101', '7': '101001011011', '8': '110100101101', '9': '101100101101', A: '110101001011', B: '101101001011', C: '110110100101', D: '101011001011', E: '110101100101', F: '101101100101', G: '101010011011', H: '110101001101', I: '101101001101', J: '101011001101', K: '110101010011', L: '101101010011', M: '110110101001', N: '101011010011', O: '110101101001', P: '101101101001', Q: '101010110011', R: '110101011001', S: '101101011001', T: '101011011001', U: '110010101011', V: '100110101011', W: '110011010101', X: '100101101011', Y: '110010110101', Z: '100110110101', '-': '100101011011', '.': '110010101101', ' ': '100110101101', '*': '100101101101' };
@@ -1254,6 +1274,7 @@ async function clickModulos(t) {
   if (t.id === 'iCrearQ') { formMaterial(null, S.invQ.toUpperCase()); return true; }
   if (t.dataset.inv) { formMaterial(L('inventario').find(i => String(i.codigo) === t.dataset.inv)); return true; }
   if (t.id === 'iCam') { escanearCamara(); return true; }
+  if (t.id === 'rOn') { S.rapido.on = !S.rapido.on; render(); return true; }
   if (t.id === 'iEtiq') { const q = (S.invQ || '').toLowerCase(); const its = L('inventario').filter(i => !q || String(i.codigo).toLowerCase().includes(q) || String(i.material).toLowerCase().includes(q)); mostrarDoc('Etiquetas inventario VERTIKA', docEtiquetas(its)); return true; }
   if (t.dataset.ir) { S.vista = t.dataset.ir; render(); window.scrollTo(0, 0); return true; }
   if (t.id === 'iObras') { mostrarDoc('Estado de obras VERTIKA ' + fDMY(hoyISO()), docObras); return true; }
@@ -1263,6 +1284,9 @@ document.addEventListener('keydown', e => { if (e.target.id === 'iBus' && e.key 
 document.addEventListener('change', e => {
   if (e.target.id === 'asF') { S.asisFecha = e.target.value; render(); }
   if (e.target.id === 'asM') { S.asisMes = e.target.value; render(); }
+  if (e.target.id === 'rTipo') S.rapido.tipo = e.target.value;
+  if (e.target.id === 'rCant') S.rapido.cant = Number(e.target.value) || 1;
+  if (e.target.id === 'rObra') S.rapido.obra = e.target.value;
 });
 document.addEventListener('input', e => { if (e.target.id === 'iBus' && !e.target.value) { S.invQ = ''; } });
 function badges() {
