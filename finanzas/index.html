@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#22303F">
 <meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" href="/icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="VERTIKA">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>VERTIKA · Finanzas</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -58,12 +65,14 @@ header:after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;bac
 .ib{width:40px;height:40px;border-radius:12px;border:0;background:rgba(255,255,255,.09);color:#fff;display:grid;place-items:center}
 .ib svg{width:20px;height:20px}
 .ib.gira svg{animation:spin 1s linear infinite}
-nav{display:flex;gap:4px;background:rgba(255,255,255,.07);border-radius:14px;padding:4px}
-nav button{border:0;background:none;color:#C9D3E0;padding:8px 14px;border-radius:10px;font-weight:500;font-size:14px;display:flex;align-items:center;gap:7px}
-nav button svg{width:18px;height:18px}
+nav{position:relative;display:flex;gap:4px;max-width:1240px;margin:0 auto;padding:0 20px 14px;overflow-x:auto;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav button{flex:0 0 auto;border:0;background:rgba(255,255,255,.06);color:#C9D3E0;padding:8px 13px;border-radius:11px;font-weight:500;font-size:13.5px;display:flex;align-items:center;gap:7px;position:relative}
+nav button svg{width:17px;height:17px}
 nav button.on{background:#fff;color:var(--ink)}
-nav .nc{display:none}
 nav button.on svg{color:var(--acc)}
+nav .bd{position:absolute;top:-3px;right:-3px;min-width:18px;height:18px;border-radius:99px;background:var(--acc2);color:var(--ink);font-size:10.5px;font-weight:800;font-style:normal;display:none;place-items:center;padding:0 5px}
+nav .bd.on{display:grid}
 main{max-width:1240px;margin:0 auto;padding:22px 20px 60px}
 .demo{background:var(--acc2);color:var(--ink);font-weight:600;font-size:12px;text-align:center;padding:6px}
 
@@ -259,7 +268,7 @@ table.dt tr{break-inside:avoid}
   .hoja{margin:0;box-shadow:none;width:auto;min-height:0;padding:0;zoom:1!important}
 }
 
-@media(max-width:1200px){.hd .sep,.hd .tt{display:none}nav button{padding:8px 10px}}
+
 @media(max-width:1020px){
   .ed{grid-template-columns:minmax(0,1fr)}
   .ed .lado{position:static}
@@ -271,9 +280,8 @@ table.dt tr{break-inside:avoid}
 @media(max-width:760px){
   .hd{flex-wrap:wrap;padding:12px 16px 14px;gap:12px}
   .hd .sep,.hd .tt{display:none}
-  nav{order:3;width:100%}
-  nav button{flex:1;flex-direction:column;justify-content:center;gap:3px;padding:7px 1px;font-size:10.5px;white-space:nowrap}
-  nav .nl{display:none}nav .nc{display:inline}
+  nav{padding:0 12px 12px}
+  nav button{padding:8px 11px;font-size:13px}
   .solo-m{display:inline-flex!important;margin-top:4px}
   main{padding:16px 12px 50px}
   .titulo h2{font-size:22px}
@@ -295,6 +303,8 @@ table.dt tr{break-inside:avoid}
   .pr.hd{display:none}
   .pr.ti{grid-template-columns:30px minmax(0,1fr) auto}
   .pr.ti .ac{grid-column:auto}
+  .fijo.asis{grid-template-columns:1fr 1fr 64px!important}
+  .fijo.asis>span:first-child{grid-column:1/-1}
 }
 </style>
 </head>
@@ -320,6 +330,7 @@ table.dt tr{break-inside:avoid}
       <button class="btn gold full" type="submit" id="bEntrar">Entrar</button>
     </form>
     <button class="link" id="bDemo" type="button">Ver con datos de ejemplo</button>
+    <div style="margin-top:18px;font-size:12px;opacity:.6;line-height:1.5">Para usarlo como app: en el celular, menú del navegador → <b>Agregar a pantalla de inicio</b>.</div>
   </div>
 </section>
 
@@ -333,18 +344,11 @@ table.dt tr{break-inside:avoid}
         <div class="lw" style="font-size:19px">VERTIKA<small>CONSTRUCTORA</small></div>
       </div>
       <div class="sep"></div>
-      <div class="tt">Finanzas</div>
+      <div class="tt">Gestión de la empresa</div>
       <div class="sp"></div>
-      <nav id="nav">
-        <button data-v="panel" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Panel</button>
-        <button data-v="ppto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg><span class="nl">Presupuestos</span><span class="nc">Presup.</span></button>
-        <button data-v="costos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/></svg>Costos</button>
-        <button data-v="caja"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="14" rx="2"/><path d="M16 13h.01M2 10h20M6 6V4h12v2"/></svg>Caja chica</button>
-        <button data-v="informes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg>Informes</button>
-        <button data-v="ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Ajustes</button>
-      </nav>
       <button class="ib" id="bRef" title="Actualizar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button>
     </div>
+  <nav id="nav"><button data-v="panel" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Inicio</span><i class="bd" data-bd="panel"></i></button><button data-v="solicitudes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Solicitudes</span><i class="bd" data-bd="solicitudes"></i></button><button data-v="ppto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg><span>Presupuestos</span><i class="bd" data-bd="ppto"></i></button><button data-v="obras"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V9l7-5 7 5v12"/><path d="M9 21v-6h6v6"/></svg><span>Obras</span><i class="bd" data-bd="obras"></i></button><button data-v="facturacion"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h5M14 17h2"/></svg><span>Facturación</span><i class="bd" data-bd="facturacion"></i></button><button data-v="costos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/></svg><span>Costos</span><i class="bd" data-bd="costos"></i></button><button data-v="caja"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="14" rx="2"/><path d="M16 13h.01M2 10h20M6 6V4h12v2"/></svg><span>Caja chica</span><i class="bd" data-bd="caja"></i></button><button data-v="equipo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M16 4a3.5 3.5 0 0 1 0 7M22 21c0-3-1.5-5-4-5.6"/></svg><span>Equipo</span><i class="bd" data-bd="equipo"></i></button><button data-v="inventario"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg><span>Inventario</span><i class="bd" data-bd="inventario"></i></button><button data-v="informes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg><span>Informes</span><i class="bd" data-bd="informes"></i></button><button data-v="ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 1v3M12 20v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M1 12h3M20 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg><span>Ajustes</span><i class="bd" data-bd="ajustes"></i></button></nav>
   </header>
   <main id="vista"></main>
 </div>
@@ -482,9 +486,11 @@ function render() {
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === S.vista));
   const v = $('#vista');
   if (!S.datos) { v.innerHTML = '<div class="empty">Cargando…</div>'; return; }
-  v.innerHTML = { panel: vPanel, ppto: vPpto, costos: vCostos, caja: vCaja, informes: vInformes, ajustes: vAjustes, editor: vEditor }[S.vista]();
+  v.innerHTML = { panel: vPanel, solicitudes: vSolicitudes, ppto: vPpto, obras: vObras, facturacion: vFacturacion, costos: vCostos, caja: vCaja, equipo: vEquipo, inventario: vInventario, informes: vInformes, ajustes: vAjustes, editor: vEditor }[S.vista]();
   v.firstElementChild && v.firstElementChild.classList.add('up');
   if (S.vista === 'editor') autoAltura();
+  badges();
+  if (S.datos.avisos && S.datos.avisos.length && !S.avisado) { S.avisado = true; toast('Aviso: ' + S.datos.avisos[0], true); }
 }
 
 function vPanel() {
@@ -504,7 +510,7 @@ function vPanel() {
   const icM = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M19 5L5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/></svg>';
   const icE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v18M5 8h14M5 8l-3 7h6zM19 8l-3 7h6z"/></svg>';
   const estadoCaja = String(R['Estado de la caja'] || '');
-  return `<div>
+  return `<div>${hoyEmpresa()}
   <div class="titulo"><div><div class="k">Finanzas VERTIKA</div><h2>Resultado del mes</h2><p>Lo ganado real: lo que entró, lo que salió y lo que quedó.</p></div>
     <div class="mes"><button id="mAnt" ${puedeAtras ? '' : 'disabled'} aria-label="Mes anterior">‹</button><b>${nomMes(S.mes)}</b><button id="mSig" ${puedeAdel ? '' : 'disabled'} aria-label="Mes siguiente">›</button></div></div>
   <div class="kpis">
@@ -580,7 +586,7 @@ function vCostos() {
     <div class="it th"><span>Ppto.</span><span>Proveedor y detalle</span><span class="e">Estado</span><span style="text-align:right">Neto</span><span style="text-align:right">Por pagar</span></div>
     ${lista.length ? lista.map(c => `<button class="it" data-c="${c.fila}"><span class="nn" style="font-size:${String(c.num).length > 4 ? '10.5px' : '14px'}">${esc(c.num)}</span>
       <span><div class="t">${esc(c.proveedor || '—')}</div><div class="s">${esc(c.descripcion)} · ${fDMY(c.fecha)}${c.conFactura === 'No' ? ' · sin factura' : ''}</div><span class="solo-m">${c.porPagar > 0 ? '<span class="pill bad">Por pagar ' + fmt(c.porPagar) + '</span>' : '<span class="pill ok">Pagado</span>'}</span></span>
-      <span class="e">${c.porPagar > 0 ? '<span class="pill bad">Por pagar</span>' : '<span class="pill ok">Pagado</span>'}</span>
+      <span class="e">${c.porPagar > 0 ? '<span class="pill bad">Por pagar</span>' : '<span class="pill ok">Pagado</span>'}${c.respaldo ? ' <span class="pill acc">PDF</span>' : ''}</span>
       <span class="m">${fmt(c.neto)}<small>${fmt(c.total)} total</small></span>
       <span class="m hide-m" style="color:${c.porPagar > 0 ? 'var(--bad)' : 'var(--muted)'}">${fmt(c.porPagar)}</span></button>`).join('') : '<div class="empty">No hay costos con este filtro.</div>'}
   </div></div>`;
@@ -606,6 +612,8 @@ function vAjustes() {
       <div class="card"><h3>Datos de la empresa</h3><div class="sub">Salen en los presupuestos e informes en PDF.</div>
         ${CAMPOS_EMP.map(([k, t]) => `<div class="f"><label>${esc(k)}</label>${t === 'area' ? `<textarea data-emp="${esc(k)}">${esc((D.empresa || {})[k] || '')}</textarea>` : `<input data-emp="${esc(k)}" value="${esc((D.empresa || {})[k] || '')}">`}</div>`).join('')}
         <button class="btn full" id="bGuardaEmp">Guardar datos de la empresa</button></div>
+      <div class="card"><h3>Instalar como app</h3><div class="sub">Queda con el ícono de VERTIKA en tu celular o computador y abre directo, sin barra del navegador.</div>
+        ${window.__instalar ? '<button class="btn gold full" id="bInstalar">Instalar app</button>' : `<div class="nota" style="margin-top:0;line-height:1.6"><b>iPhone:</b> en Safari toca Compartir → <b>Agregar a pantalla de inicio</b>.<br><b>Android:</b> en Chrome toca ⋮ → <b>Agregar a la pantalla principal</b> (o Instalar app).<br><b>Computador:</b> en Chrome, ícono de instalar al final de la barra de dirección.</div>`}</div>
       <div class="card"><h3>Conexión</h3><div class="sub">${S.demo ? 'Estás viendo datos de ejemplo.' : 'Conectado a la planilla “VERTIKA – Estado financiero”.'}</div>
         <div class="nota" style="margin:0 0 12px">Última lectura: ${S.datos.actualizado ? new Date(S.datos.actualizado).toLocaleString('es-CL') : '—'}</div>
         <button class="btn danger full" id="bSalir">Cerrar sesión en este equipo</button></div>
@@ -625,23 +633,25 @@ function abrir(titulo, sub, cuerpo, onOk, onBorrar) {
 const val = id => { const e = document.getElementById(id); return e ? e.value.trim() : ''; };
 
 function formCosto(c) {
-  const nuevo = !c, D = S.datos;
+  const nuevo = !c, D = S.datos; let archivo = null;
   c = c || { fecha: hoyISO(), num: '', proveedor: '', descripcion: '', conFactura: 'Sí', neto: '', pagado: 0 };
   const opts = ['GENERAL', ...D.presupuestos.map(p => p.num)].map(n => { const p = D.presupuestos.find(x => x.num === n); return `<option value="${esc(n)}" ${String(c.num) === n ? 'selected' : ''}>${esc(n)}${p ? ' · ' + esc(String(p.descripcion).slice(0, 40)) : ' · gasto de la empresa'}</option>`; }).join('');
   const cuerpo = `
     <div class="g2"><div class="f"><label>Fecha factura</label><input id="cFecha" type="date" value="${esc(c.fecha)}"></div>
       <div class="f"><label>¿Con factura?</label><select id="cFac"><option ${c.conFactura !== 'No' ? 'selected' : ''}>Sí</option><option ${c.conFactura === 'No' ? 'selected' : ''}>No</option></select></div></div>
     <div class="f"><label>N.º presupuesto</label><select id="cNum"><option value="">Elige…</option>${opts}</select></div>
-    <div class="f"><label>Proveedor</label><input id="cProv" value="${esc(c.proveedor)}"></div>
+    <div class="g2"><div class="f"><label>Proveedor</label><input id="cProv" value="${esc(c.proveedor)}"></div><div class="f"><label>N.º factura</label><input id="cNDoc" value="${esc(c.nDoc || '')}"></div></div>
     <div class="f"><label>Descripción</label><textarea id="cDesc">${esc(c.descripcion)}</textarea></div>
+    <div class="f"><label>Factura del proveedor (PDF o foto)</label><input id="cArch" type="file" accept="application/pdf,image/*"><div class="ay" id="cArchAy">${c.respaldo ? `Ya tiene archivo: <a href="${esc(c.respaldo)}" target="_blank" rel="noopener">ver factura</a>. Sube otro solo si quieres reemplazarlo.` : 'Se guarda en Drive, en la carpeta del trabajo, con el nombre del proveedor y del trabajo.'}</div></div>
     <div class="g2"><div class="f"><label>Neto ($)</label><input id="cNeto" type="number" inputmode="numeric" value="${c.neto}"></div>
       <div class="f"><label>Pagado ($)</label><div class="inl"><input id="cPag" type="number" inputmode="numeric" value="${c.pagado || ''}"><button type="button" class="btn ghost sm" id="cPagTot">Todo</button></div></div></div>`;
   abrir(nuevo ? 'Nuevo costo' : 'Costo', esc(c.proveedor || ''), cuerpo, () => {
-    const d = { fecha: val('cFecha'), num: val('cNum'), proveedor: val('cProv'), descripcion: val('cDesc'), conFactura: val('cFac'), neto: Number(val('cNeto')) || 0, pagado: Number(val('cPag')) || 0 };
+    const d = { fecha: val('cFecha'), num: val('cNum'), proveedor: val('cProv'), nDoc: val('cNDoc'), descripcion: val('cDesc'), conFactura: val('cFac'), neto: Number(val('cNeto')) || 0, pagado: Number(val('cPag')) || 0, archivo };
     if (!d.num || !d.neto) { toast('Elige el presupuesto (o GENERAL) e ingresa el neto.', true); return false; }
     if (!nuevo) d.fila = c.fila;
     return cargar(nuevo ? 'nuevoCosto' : 'editarCosto', d, nuevo ? 'Costo registrado' : 'Costo actualizado');
   }, nuevo ? null : () => cargar('borrarCosto', { fila: c.fila }, 'Costo eliminado'));
+  $('#cArch').onchange = async () => { const f = $('#cArch').files[0]; if (!f) return; $('#cArchAy').textContent = 'Preparando archivo…'; try { archivo = await leerArchivo(f); $('#cArchAy').textContent = 'Listo (' + Math.round(archivo.length * .75 / 1024) + ' KB). Se sube a Drive al guardar.'; } catch (e) { archivo = null; $('#cArchAy').textContent = e.message; } };
   $('#cPagTot').onclick = () => { const n = Number(val('cNeto')) || 0; $('#cPag').value = Math.round(val('cFac') === 'Sí' ? n * (1 + (D.config.iva || .19)) : n); };
 }
 
@@ -732,6 +742,7 @@ async function guardarEditor() {
   const b = [$('#edGuardar'), $('#edGuardar2')]; b.forEach(x => x && (x.disabled = true));
   const ok = await cargar('guardarPresupuesto', { nuevo, cab: c, partidas: lista }, nuevo ? 'Presupuesto creado' : 'Presupuesto guardado');
   b.forEach(x => x && (x.disabled = false));
+  if (ok && S.ed.solFila) { await cargar('guardarTabla', { tabla: 'Solicitudes', datos: { _fila: S.ed.solFila, presupuesto: c.num, etapa: 'Presupuestada' } }); S.ed.solFila = null; }
   if (ok) { S.ed.nuevo = false; S.ed.cab = c; S.ed.partidas = lista; S.vista = 'editor'; render(); }
   return ok;
 }
@@ -811,6 +822,7 @@ function vInformes() {
     <div class="card">${ic('<path d="M3 21h18M5 21V9l7-5 7 5v12"/><path d="M9 21v-6h6v6"/>')}<h3>Informe por trabajo</h3><p>Lo presupuestado contra lo gastado de verdad (hoja Costos): margen real, cobrado y pendiente.</p>
       <select id="iTrabajo">${D.presupuestos.slice().sort((a, b) => String(b.num).localeCompare(String(a.num))).map(p => `<option value="${esc(p.num)}">${esc(p.num)} · ${esc(String(p.descripcion).slice(0, 48))}</option>`).join('')}</select>
       <button class="btn" id="iObra" ${D.presupuestos.length ? '' : 'disabled'}>Generar informe</button></div>
+    <div class="card">${ic('<path d="M3 21h18M5 21V9l7-5 7 5v12"/>')}<h3>Estado de obras</h3><p>Todas las obras activas: supervisor, avance, plazo, venta, costo real y margen.</p><button class="btn" id="iObras">Generar informe</button></div>
   </div></div>`;
 }
 function docMensual(k) {
@@ -874,6 +886,378 @@ function docObra(num) {
   ${pie()}`;
 }
 
+/* ================= OPERACIÓN: solicitudes, obras, facturación, equipo, inventario ================= */
+const L = k => (S.datos && S.datos[k]) || [];
+const pptoNum = n => L('presupuestos').find(p => String(p.num) === String(n));
+const obraDe = n => L('obras').find(o => String(o.presupuestoId) === String(n) && n);
+const diasEntre = (a, b) => Math.round((new Date(b + 'T12:00') - new Date(a + 'T12:00')) / 864e5);
+const sumaDias = (d, n) => { const x = new Date(d + 'T12:00'); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
+const ETAPAS = ['Nueva', 'Presupuestada', 'Aprobada', 'En obra', 'Terminada', 'Descartada'];
+const ESTADOS_OBRA = ['Por iniciar', 'En ejecución', 'Detenida', 'Terminada', 'Pagada'];
+const pillEtapa = e => `<span class="pill ${{ Nueva: 'gold', Presupuestada: 'acc', Aprobada: 'ok', 'En obra': 'warn', Terminada: 'mute', Descartada: 'mute', Rechazada: 'bad' }[e] || 'mute'}">${esc(e)}</span>`;
+function etapaSol(s) {
+  if (s.etapa === 'Descartada') return 'Descartada';
+  const p = pptoNum(s.presupuesto), o = p && obraDe(p.num);
+  if (o) return ['Terminada', 'Pagada'].includes(o.estado) ? 'Terminada' : 'En obra';
+  if (p) return p.estado === 'Rechazado' ? 'Rechazada' : ADJ.includes(p.estado) ? 'Aprobada' : 'Presupuestada';
+  return s.etapa || 'Nueva';
+}
+function costoRealObra(o) {
+  const c = L('costos').filter(x => o.presupuestoId && String(x.num) === String(o.presupuestoId)).reduce((s, x) => s + x.neto, 0);
+  const g = L('gastosApp').filter(x => String(x.obraId) === String(o.id)).reduce((s, x) => s + (Number(x.monto) || 0), 0);
+  return { costos: c, terreno: g, total: c + g };
+}
+const guardarT = (tabla, datos, msg) => cargar('guardarTabla', { tabla, datos }, msg);
+const telWa = t => { const d = String(t || '').replace(/\D/g, ''); return d.length >= 8 ? (d.length === 9 ? '56' + d : d) : ''; };
+
+/* ----- Solicitudes ----- */
+function vSolicitudes() {
+  const f = S.filtroS || 'Activas', lista = L('solicitudes').map(s => Object.assign({ _et: etapaSol(s) }, s)).reverse();
+  const act = s => !['Terminada', 'Descartada', 'Rechazada'].includes(s._et);
+  const ver = lista.filter(s => f === 'Todas' ? true : f === 'Activas' ? act(s) : s._et === f);
+  const cnt = e => lista.filter(s => e === 'Todas' ? true : e === 'Activas' ? act(s) : s._et === e).length;
+  return `<div>
+  <div class="titulo"><div><div class="k">Operación</div><h2>Solicitudes de trabajo</h2><p>Lo que pide la clínica: entra, se presupuesta, se aprueba y pasa a obra. Las nuevas suenan en el monitor.</p></div>
+    <button class="btn gold" id="sNueva">+ Nueva solicitud</button></div>
+  <div class="barra"><div class="chips">${['Activas', 'Nueva', 'Presupuestada', 'Aprobada', 'En obra', 'Terminada', 'Descartada', 'Todas'].map(e => `<button class="chip ${f === e ? 'on' : ''}" data-fs="${e}">${e} · ${cnt(e)}</button>`).join('')}</div></div>
+  <div class="tabla">
+    <div class="it th"><span>N.º</span><span>Trabajo</span><span class="e">Etapa</span><span style="text-align:right">Presupuesto</span><span style="text-align:right">Plazo</span></div>
+    ${ver.length ? ver.map(s => { const p = pptoNum(s.presupuesto); return `<button class="it" data-sol="${s._fila}"><span class="nn" style="font-size:12px">${esc(s.id)}</span>
+      <span><div class="t">${s.prioridad === 'Urgente' ? '<span class="pill bad" style="margin-right:6px">Urgente</span>' : ''}${esc(s.titulo || '—')}</div><div class="s">${esc(s.quien || '')}${s.lugar ? ' · ' + esc(s.lugar) : ''} · ${esc(String(s.creado || '').split(' ')[0])}${s.canal ? ' · ' + esc(s.canal) : ''}</div><span class="solo-m">${pillEtapa(s._et)}</span></span>
+      <span class="e">${pillEtapa(s._et)}</span>
+      <span class="m">${p ? esc(p.num) + '<small>' + fmt(p.ventaNeta) + '</small>' : '<small>—</small>'}</span>
+      <span class="m hide-m"><small>${esc(s.plazo || '')}</small></span></button>`; }).join('') : '<div class="empty">No hay solicitudes en esta etapa.</div>'}
+  </div></div>`;
+}
+function formSol(s) {
+  const nuevo = !s;
+  s = s || { titulo: '', lugar: '', quien: '', contacto: '', plazo: '', prioridad: 'Normal', oc: '', detalle: '', canal: 'WhatsApp' };
+  const p = pptoNum(s.presupuesto), et = nuevo ? 'Nueva' : etapaSol(s), wa = telWa(s.contacto);
+  const cuerpo = `${nuevo ? `<div class="f"><label>Pegar mensaje de WhatsApp (opcional)</label><textarea id="sMsg" placeholder="Pega aquí el mensaje y toca Usar mensaje"></textarea><button type="button" class="btn ghost sm" id="sUsar" style="margin-top:6px">Usar mensaje</button></div>` : `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px">${pillEtapa(et)}
+      ${p ? `<button type="button" class="btn ghost sm" data-abrirp="${esc(p.num)}">Abrir presupuesto ${esc(p.num)}</button>` : `<button type="button" class="btn gold sm" id="sPresup">Crear presupuesto</button>`}
+      ${p && ADJ.includes(p.estado) && !obraDe(p.num) ? `<button type="button" class="btn sm" id="sObra">Crear obra</button>` : ''}
+      ${wa ? `<a class="btn ghost sm" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${encodeURIComponent('Hola ' + (s.quien || '') + ', te escribimos de VERTIKA por la solicitud "' + (s.titulo || '') + '".')}">WhatsApp</a>` : ''}
+      ${et !== 'Descartada' ? '<button type="button" class="btn ghost sm" id="sDesc">Descartar</button>' : '<button type="button" class="btn ghost sm" id="sReab">Reabrir</button>'}</div>`}
+    <div class="f"><label>Qué se necesita (título)</label><input id="sTit" value="${esc(s.titulo)}" placeholder="Ej. Cambio de cielo box 4"></div>
+    <div class="g2"><div class="f"><label>Lugar / servicio</label><input id="sLug" value="${esc(s.lugar)}"></div><div class="f"><label>Quién lo pide</label><input id="sQuien" value="${esc(s.quien)}"></div></div>
+    <div class="g2"><div class="f"><label>Teléfono o correo</label><input id="sCont" value="${esc(s.contacto)}"></div><div class="f"><label>Plazo pedido</label><input id="sPlazo" value="${esc(s.plazo)}" placeholder="Ej. esta semana"></div></div>
+    <div class="g2"><div class="f"><label>Prioridad</label><select id="sPri">${['Normal', 'Urgente'].map(x => `<option ${x === s.prioridad ? 'selected' : ''}>${x}</option>`).join('')}</select></div><div class="f"><label>Llegó por</label><select id="sCanal">${['WhatsApp', 'Correo', 'Llamada', 'En persona', 'Otro'].map(x => `<option ${x === s.canal ? 'selected' : ''}>${x}</option>`).join('')}</select></div></div>
+    <div class="f"><label>N.º OC (si la hay)</label><input id="sOC" value="${esc(s.oc === '—' ? '' : s.oc)}"></div>
+    <div class="f"><label>Detalle</label><textarea id="sDet" style="min-height:110px">${esc(s.detalle)}</textarea></div>`;
+  abrir(nuevo ? 'Nueva solicitud' : 'Solicitud ' + esc(s.id), nuevo ? 'Al guardar avisa en el monitor de obras' : esc(s.quien || ''), cuerpo, () => {
+    const d = { _fila: s._fila, titulo: val('sTit'), lugar: val('sLug'), quien: val('sQuien'), contacto: val('sCont'), plazo: val('sPlazo'), prioridad: val('sPri'), canal: val('sCanal'), oc: val('sOC') || '—', detalle: val('sDet') };
+    if (nuevo) d.etapa = 'Nueva';
+    if (!d.titulo) { toast('Escribe qué se necesita.', true); return false; }
+    return guardarT('Solicitudes', d, nuevo ? 'Solicitud creada' : 'Solicitud guardada');
+  }, nuevo ? null : () => cargar('borrarTabla', { tabla: 'Solicitudes', fila: s._fila }, 'Solicitud eliminada'));
+  S.solActual = s;
+  const u = $('#sUsar'); if (u) u.onclick = () => { const m = val('sMsg'); if (!m) return; $('#sDet').value = m; if (!val('sTit')) $('#sTit').value = m.split(/\n|\.|,/)[0].slice(0, 70); };
+}
+function presupuestarSol(s) {
+  dlg.close(); abrirEditor();
+  Object.assign(S.ed.cab, { solicita: s.quien || '', descripcion: [s.titulo, s.lugar].filter(Boolean).join(' – '), notas: '', plazo: '' });
+  S.ed.solFila = s._fila; render(); toast('Presupuesto armado con los datos de la solicitud ' + s.id);
+}
+
+/* ----- Obras ----- */
+function vObras() {
+  const f = S.filtroO || 'Activas', hoy = hoyISO();
+  const lista = L('obras').slice().reverse(), act = o => !['Terminada', 'Pagada'].includes(o.estado);
+  const ver = lista.filter(o => f === 'Todas' ? true : f === 'Activas' ? act(o) : o.estado === f);
+  const sinObra = L('presupuestos').filter(p => ADJ.includes(p.estado) && !obraDe(p.num));
+  return `<div>
+  <div class="titulo"><div><div class="k">Operación</div><h2>Obras</h2><p>Avance, plazos, supervisores y plata de cada obra. Los supervisores actualizan el avance desde /app.</p></div>
+    <button class="btn gold" id="oNueva">+ Nueva obra</button></div>
+  ${sinObra.length ? `<div class="aviso">Hay ${sinObra.length} presupuesto${sinObra.length > 1 ? 's' : ''} aprobado${sinObra.length > 1 ? 's' : ''} sin obra creada: ${sinObra.map(p => `<b>${esc(p.num)}</b>`).join(', ')}. Usa <b>+ Nueva obra</b>.</div>` : ''}
+  <div class="barra"><div class="chips">${['Activas', ...ESTADOS_OBRA, 'Todas'].map(e => `<button class="chip ${f === e ? 'on' : ''}" data-fo="${e}">${e}</button>`).join('')}</div></div>
+  ${ver.length ? `<div class="g-3" style="grid-template-columns:repeat(auto-fill,minmax(330px,1fr))">${ver.map(o => {
+    const p = pptoNum(o.presupuestoId), c = costoRealObra(o), venta = p ? p.ventaNeta : Number(o.contrato) || 0, mr = venta - c.total;
+    const av = Math.max(0, Math.min(100, Number(o.avance) || 0)), atr = o.termino && o.termino < hoy && act(o) ? diasEntre(o.termino, hoy) : 0;
+    return `<div class="card" style="display:flex;flex-direction:column;gap:10px">
+      <div class="cardhead"><div><h3>${esc(o.nombre)}</h3><div class="sub" style="margin:2px 0 0">${p ? 'Ppto. ' + esc(p.num) + ' · ' : ''}${esc(o.supervisores || 'Sin supervisor')}</div></div><span class="pill ${{ 'En ejecución': 'warn', 'Por iniciar': 'gold', Detenida: 'bad', Terminada: 'ok', Pagada: 'ok' }[o.estado] || 'mute'}">${esc(o.estado || '—')}</span></div>
+      <div><div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--ink2)"><span>Avance</span><b>${av}%</b></div><div style="height:9px;background:#e8eded;border-radius:99px;overflow:hidden;margin-top:5px"><i style="display:block;height:100%;width:${av}%;background:${atr ? 'var(--bad)' : 'var(--acc)'};border-radius:99px"></i></div>
+        <div style="font-size:12px;color:var(--muted);margin-top:5px">${fDMY(o.inicio)} → ${fDMY(o.termino)}${atr ? ` · <span class="dn-t">${atr} días de atraso</span>` : ''}${o.notaAvance ? ' · ' + esc(o.notaAvance) : ''}</div></div>
+      <div class="row"><span>Venta neta</span><b>${fmt(venta)}</b></div>
+      <div class="row"><span>Costo real${c.terreno ? ' (incl. ' + fmt(c.terreno) + ' de terreno)' : ''}</span><b>${fmt(c.total)}</b></div>
+      <div class="row"><span>Margen real</span><b style="color:${mr < 0 ? 'var(--bad)' : 'var(--ok)'}">${fmtS(mr)} · ${pct(venta ? mr / venta : 0)}</b></div>
+      ${p ? `<div class="row"><span>Por cobrar</span><b>${fmt(p.porCobrar)}</b></div>` : ''}
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-obra="${o._fila}">Editar / avance</button>${p ? `<button class="btn ghost sm" data-infobra="${esc(p.num)}">Informe</button>` : ''}</div></div>`; }).join('')}</div>` : '<div class="card empty">No hay obras en este filtro.</div>'}
+  </div>`;
+}
+function formObra(o, desdeNum) {
+  const nuevo = !o, p0 = desdeNum ? pptoNum(desdeNum) : null;
+  o = o || { nombre: p0 ? String(p0.descripcion).slice(0, 80) : '', presupuestoId: p0 ? p0.num : '', supervisores: '', estado: 'Por iniciar', inicio: hoyISO(), termino: '', avance: 0, notaAvance: '' };
+  const personas = [...new Set([...L('usuariosApp').filter(u => String(u.activo).toUpperCase() !== 'FALSE').map(u => u.nombre), ...L('equipo').map(e => e.nombre)].filter(Boolean))];
+  const opts = L('presupuestos').filter(p => ADJ.includes(p.estado) && (!obraDe(p.num) || String(p.num) === String(o.presupuestoId))).map(p => `<option value="${esc(p.num)}" ${String(p.num) === String(o.presupuestoId) ? 'selected' : ''}>${esc(p.num)} · ${esc(String(p.descripcion).slice(0, 44))}</option>`).join('');
+  const cuerpo = `<datalist id="dlSup">${personas.map(x => `<option value="${esc(x)}">`).join('')}</datalist>
+    <div class="f"><label>Presupuesto</label><select id="oPpto"><option value="">Sin presupuesto</option>${opts}</select></div>
+    <div class="f"><label>Nombre de la obra</label><input id="oNom" value="${esc(o.nombre)}"></div>
+    <div class="g2"><div class="f"><label>Supervisor(es)</label><input id="oSup" list="dlSup" value="${esc(o.supervisores)}" placeholder="Separados por coma"></div><div class="f"><label>Estado</label><select id="oEst">${ESTADOS_OBRA.map(x => `<option ${x === o.estado ? 'selected' : ''}>${x}</option>`).join('')}</select></div></div>
+    <div class="g2"><div class="f"><label>Inicio</label><input id="oIni" type="date" value="${esc(o.inicio)}"></div><div class="f"><label>Término comprometido</label><input id="oTer" type="date" value="${esc(o.termino)}"></div></div>
+    <div class="f"><label>Avance: <b id="oAvL">${Number(o.avance) || 0}%</b></label><input id="oAv" type="range" min="0" max="100" step="5" value="${Number(o.avance) || 0}" style="padding:0;background:none"></div>
+    <div class="f"><label>Nota de avance</label><input id="oNota" value="${esc(o.notaAvance)}" placeholder="Ej. Falta pintura y aseo final"></div>`;
+  abrir(nuevo ? 'Nueva obra' : 'Obra', nuevo ? 'Queda visible para los supervisores en /app' : esc(o.nombre), cuerpo, () => {
+    const p = pptoNum(val('oPpto')), part = p ? ((S.datos.partidas || {})[p.num] || []) : [];
+    const cd = part.filter(r => r.tipo === 'P').reduce((s, r) => s + r.cantidad * r.pu, 0);
+    const d = { _fila: o._fila, nombre: val('oNom'), presupuestoId: val('oPpto'), supervisores: val('oSup'), estado: val('oEst'), inicio: val('oIni'), termino: val('oTer'), avance: Number(val('oAv')) || 0, notaAvance: val('oNota') };
+    if (p) Object.assign(d, { contrato: p.ventaNeta, costoPpto: Math.round(cd || p.costoNeto || 0) });
+    if (!d.nombre) { toast('Ponle nombre a la obra.', true); return false; }
+    return guardarT('Obras', d, nuevo ? 'Obra creada' : 'Obra guardada');
+  }, nuevo ? null : () => cargar('borrarTabla', { tabla: 'Obras', fila: o._fila }, 'Obra eliminada'));
+  $('#oAv').oninput = () => $('#oAvL').textContent = val('oAv') + '%';
+  $('#oPpto').onchange = () => { const p = pptoNum(val('oPpto')); if (p && !val('oNom')) $('#oNom').value = String(p.descripcion).slice(0, 80); };
+}
+
+/* ----- Facturación y pagos ----- */
+function ivaMeses(n) {
+  const D = S.datos, pMap = {}; D.presupuestos.forEach(p => pMap[p.num] = p);
+  const meses = Array.from({ length: n }, (_, i) => sumMes(hoyYM(), i - n + 1)); let rem = 0;
+  return meses.map(k => {
+    const deb = D.presupuestos.filter(p => p.fechaFactura && ym(p.fechaFactura) === k).reduce((s, p) => s + p.ivaVenta, 0);
+    const cre = D.costos.filter(c => ym(c.fecha) === k && c.conFactura !== 'No' && (String(c.num).toUpperCase() === 'GENERAL' || (pMap[c.num] && ADJ.includes(pMap[c.num].estado)))).reduce((s, c) => s + c.iva, 0);
+    const neto = deb - cre - rem, pagar = Math.max(0, neto); rem = Math.max(0, -neto);
+    return { k, deb, cre, pagar, rem, vence: sumMes(k, 1) + '-20' };
+  });
+}
+function vFacturacion() {
+  const D = S.datos, hoy = hoyISO();
+  const cobrar = D.presupuestos.filter(p => ADJ.includes(p.estado)).map(p => { const vence = p.fechaFactura ? sumaDias(p.fechaFactura, p.diasPago || 30) : ''; const saldo = Math.max(0, p.total - (p.cobrado || 0)); return Object.assign({ vence, saldo, atraso: vence && vence < hoy && saldo > 0 ? diasEntre(vence, hoy) : 0 }, p); }).sort((a, b) => b.atraso - a.atraso || String(b.num).localeCompare(String(a.num)));
+  const porPagar = D.costos.filter(c => c.porPagar > 0).sort((a, b) => (a.fecha || '').localeCompare(b.fecha || ''));
+  const iva = ivaMeses(6), ivaAct = iva[iva.length - 2] || iva[0];
+  const tot = (l, k) => l.reduce((s, x) => s + (x[k] || 0), 0);
+  const est = p => p.saldo <= 0 ? '<span class="pill ok">Pagada</span>' : !p.fechaFactura ? '<span class="pill gold">Sin facturar</span>' : p.atraso ? `<span class="pill bad">Vencida ${p.atraso} d</span>` : '<span class="pill acc">Por cobrar</span>';
+  return `<div>
+  <div class="titulo"><div><div class="k">Finanzas</div><h2>Facturación y pagos</h2><p>Qué te deben, qué debes y cuánto IVA pagar cada mes.</p></div></div>
+  <div class="kpis">
+    <div class="card kpi" style="--c:${C_ING}"><div class="l">Por cobrar</div><div class="v">${fmt(tot(cobrar, 'saldo'))}</div><div class="n">${cobrar.filter(p => p.saldo > 0).length} trabajos con saldo</div></div>
+    <div class="card kpi" style="--c:#d93b30"><div class="l">Vencido</div><div class="v" style="color:${tot(cobrar.filter(p => p.atraso), 'saldo') ? 'var(--bad)' : 'inherit'}">${fmt(tot(cobrar.filter(p => p.atraso), 'saldo'))}</div><div class="n">${cobrar.filter(p => p.atraso).length} facturas vencidas</div></div>
+    <div class="card kpi" style="--c:${C_GAS}"><div class="l">Por pagar a proveedores</div><div class="v">${fmt(tot(porPagar, 'porPagar'))}</div><div class="n">${porPagar.length} documentos</div></div>
+    <div class="card kpi" style="--c:#22303F"><div class="l">IVA a pagar (${nomMes(ivaAct.k)})</div><div class="v">${fmt(ivaAct.pagar)}</div><div class="n">Vence el ${fDMY(ivaAct.vence)}</div></div>
+  </div>
+  <div class="barra"><b style="font-size:15px">Facturas y cobros</b></div>
+  <div class="tabla">
+    <div class="it th"><span>Ppto.</span><span>Trabajo y factura</span><span class="e">Estado</span><span style="text-align:right">Saldo</span><span style="text-align:right">Vence</span></div>
+    ${cobrar.length ? cobrar.map(p => `<button class="it" data-fact="${esc(p.num)}"><span class="nn">${esc(p.num)}</span>
+      <span><div class="t">${esc(p.descripcion)}</div><div class="s">${p.nFactura ? 'Factura ' + esc(p.nFactura) + ' · ' + fDMY(p.fechaFactura) : 'Sin factura'} · total ${fmt(p.total)} · cobrado ${fmt(p.cobrado)}</div><span class="solo-m">${est(p)}</span></span>
+      <span class="e">${est(p)}</span><span class="m">${fmt(p.saldo)}</span><span class="m hide-m"><small>${p.vence ? fDMY(p.vence) : '—'}</small></span></button>`).join('') : '<div class="empty">No hay trabajos adjudicados.</div>'}
+  </div>
+  <div class="g-main" style="margin-top:14px">
+    <div class="card"><h3>Pagos pendientes a proveedores</h3><div class="sub">Toca "Pagado" cuando transfieras.</div>
+      ${porPagar.length ? porPagar.map(c => `<div class="row"><span><b>${esc(c.proveedor)}</b> · ${esc(c.num)}${c.nDoc ? ' · F' + esc(c.nDoc) : ''}<div class="s" style="font-size:12px;color:var(--muted)">${fDMY(c.fecha)} · ${esc(String(c.descripcion).slice(0, 50))}${c.respaldo ? ` · <a href="${esc(c.respaldo)}" target="_blank" rel="noopener">ver factura</a>` : ''}</div></span><span style="display:flex;gap:10px;align-items:center"><b>${fmt(c.porPagar)}</b><button class="btn ghost sm" data-pagar="${c.fila}">Pagado</button></span></div>`).join('') : '<div class="empty">No debes nada a proveedores.</div>'}</div>
+    <div class="card"><h3>IVA mes a mes</h3><div class="sub">Débito de tus facturas menos crédito de las compras con factura.</div>
+      <div class="row" style="font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase"><span>Mes</span><span>Débito · Crédito · A pagar</span></div>
+      ${iva.map(x => `<div class="row"><span style="text-transform:capitalize">${nomMes(x.k)}<div style="font-size:11.5px;color:var(--muted)">vence ${fDMY(x.vence)}${x.rem ? ' · remanente ' + fmt(x.rem) : ''}</div></span><span style="text-align:right">${fmt(x.deb)} · ${fmt(x.cre)}<br><b>${fmt(x.pagar)}</b></span></div>`).join('')}
+      <div class="nota">Referencial para el F29. Confírmalo con tu contador.</div></div>
+  </div></div>`;
+}
+function formFactura(num) {
+  const p = pptoNum(num); if (!p) return;
+  const cuerpo = `<div class="calc"><div class="row"><span>Total con IVA</span><b>${fmt(p.total)}</b></div><div class="row"><span>Cobrado</span><b>${fmt(p.cobrado)}</b></div><div class="row tot"><span>Saldo</span><b>${fmt(Math.max(0, p.total - p.cobrado))}</b></div></div>
+    <div class="g2"><div class="f"><label>N.º factura</label><input id="fN" value="${esc(p.nFactura || '')}"></div><div class="f"><label>Fecha factura</label><input id="fF" type="date" value="${esc(p.fechaFactura || '')}"></div></div>
+    <div class="g2"><div class="f"><label>Días para pagar</label><input id="fD" type="number" value="${p.diasPago || 30}"></div><div class="f"><label>Registrar pago recibido ($)</label><input id="fP" type="number" inputmode="numeric" placeholder="0"></div></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn ghost sm" id="fAnt">Pago = anticipo ${fmt(p.anticipo)}</button><button type="button" class="btn ghost sm" id="fSal">Pago = saldo</button>
+      <a class="btn ghost sm" href="mailto:?subject=${encodeURIComponent('Pago factura ' + (p.nFactura || '') + ' – VERTIKA')}&body=${encodeURIComponent('Estimados:\n\nLes recordamos el pago de la factura N.º ' + (p.nFactura || '') + ' por ' + fmt(p.total - p.cobrado) + ', correspondiente a "' + p.descripcion + '".\n\nDatos de transferencia: ' + ((S.datos.empresa || {})['Razón social'] || '') + ', RUT ' + ((S.datos.empresa || {})['RUT'] || '') + ', ' + ((S.datos.empresa || {})['Banco'] || '') + ' ' + ((S.datos.empresa || {})['Tipo de cuenta'] || '') + ' ' + ((S.datos.empresa || {})['N.º de cuenta'] || '') + '.\n\nSaludos,\nVERTIKA')}">Recordar cobro por correo</a></div>`;
+  abrir('Factura · Ppto. ' + esc(num), esc(p.descripcion), cuerpo, () => {
+    const pago = Number(val('fP')) || 0, cobrado = Math.round((p.cobrado || 0) + pago);
+    const d = { num, nFactura: val('fN'), fechaFactura: val('fF'), diasPago: Number(val('fD')) || 30, cobrado };
+    d.estado = cobrado >= Math.round(p.total) ? 'Pagado' : d.fechaFactura ? 'Facturado' : p.estado;
+    return cargar('editarPresupuesto', d, pago ? 'Pago registrado' : 'Factura guardada');
+  });
+  $('#fAnt').onclick = () => $('#fP').value = Math.round(p.anticipo);
+  $('#fSal').onclick = () => $('#fP').value = Math.round(Math.max(0, p.total - p.cobrado));
+}
+
+/* ----- Equipo y asistencia ----- */
+const ESTADOS_AS = ['Presente', 'Ausente', 'Licencia', 'Vacaciones', 'Feriado'];
+function vEquipo() {
+  const sub = S.subEq || 'Asistencia', eq = L('equipo'), act = eq.filter(e => String(e.activo) !== 'No');
+  const fecha = S.asisFecha || hoyISO(), mes = (S.asisMes || hoyYM());
+  const asis = L('asistencia'), del = (pid, f) => asis.find(a => String(a.personaId) === String(pid) && a.fecha === f);
+  const lugares = ['GENERAL', ...L('obras').filter(o => !['Terminada', 'Pagada'].includes(o.estado)).map(o => o.presupuestoId || o.nombre)].filter(Boolean);
+  const nomL = x => { const o = L('obras').find(o => String(o.presupuestoId) === String(x)); return o ? x + ' · ' + String(o.nombre).slice(0, 28) : x; };
+  let cuerpo = '';
+  if (sub === 'Personas') cuerpo = `<div class="tabla"><div class="it th"><span></span><span>Persona</span><span class="e">Estado</span><span style="text-align:right">Sueldo líquido</span><span style="text-align:right">Desde</span></div>
+    ${eq.length ? eq.map(e => `<button class="it" data-pers="${e._fila}"><span class="nn" style="font-size:12px">${esc(String(e.nombre).split(' ').map(x => x[0]).join('').slice(0, 2))}</span><span><div class="t">${esc(e.nombre)}</div><div class="s">${esc(e.cargo || '')}${e.telefono ? ' · ' + esc(e.telefono) : ''}</div></span><span class="e">${String(e.activo) === 'No' ? '<span class="pill mute">Inactivo</span>' : '<span class="pill ok">Activo</span>'}</span><span class="m">${fmt(e.sueldo)}</span><span class="m hide-m"><small>${fDMY(e.inicio)}</small></span></button>`).join('') : '<div class="empty">Agrega a tu equipo con <b>+ Persona</b>.</div>'}</div>`;
+  else if (sub === 'Asistencia') cuerpo = `<div class="card"><div class="cardhead"><div><h3>Asistencia del día</h3><div class="sub">Marca quién trabajó y en qué obra. Sirve para saber cuánto cuesta la mano de obra de cada trabajo.</div></div><input type="date" id="asF" value="${fecha}" style="border:1.5px solid var(--line);border-radius:10px;padding:8px 10px"></div>
+    ${act.length ? act.map(e => { const a = del(e.id, fecha) || {}; return `<div class="fijo asis" data-pid="${esc(e.id)}" data-pn="${esc(e.nombre)}" style="grid-template-columns:minmax(0,1fr) 130px minmax(0,1fr) 70px"><span><b>${esc(e.nombre)}</b><div style="font-size:12px;color:var(--muted)">${esc(e.cargo || '')}</div></span>
+      <select data-k="estado" style="border:1.5px solid transparent;background:var(--bg);border-radius:10px;padding:9px">${ESTADOS_AS.map(x => `<option ${x === (a.estado || 'Presente') ? 'selected' : ''}>${x}</option>`).join('')}</select>
+      <select data-k="obra" style="border:1.5px solid transparent;background:var(--bg);border-radius:10px;padding:9px">${lugares.map(x => `<option value="${esc(x)}" ${String(x) === String(a.obra || '') ? 'selected' : ''}>${esc(nomL(x))}</option>`).join('')}</select>
+      <input data-k="horasExtra" type="number" min="0" step="0.5" placeholder="HE" value="${a.horasExtra || ''}" title="Horas extra"></div>`; }).join('') + `<button class="btn" id="asGuardar" style="margin-top:14px">Guardar asistencia del ${fDMY(fecha)}</button>` : '<div class="empty">Primero agrega personas en la pestaña Personas.</div>'}</div>`;
+  else {
+    const dm = asis.filter(a => ym(a.fecha) === mes), porP = {}, porO = {};
+    dm.forEach(a => { const p = porP[a.personaId] = porP[a.personaId] || { pres: 0, aus: 0, otr: 0, he: 0 }; if (a.estado === 'Presente') p.pres++; else if (a.estado === 'Ausente') p.aus++; else p.otr++; p.he += Number(a.horasExtra) || 0; });
+    dm.filter(a => a.estado === 'Presente').forEach(a => { const e = eq.find(x => String(x.id) === String(a.personaId)); const dia = e ? (Number(e.sueldo) || 0) / 22 : 0; const o = porO[a.obra || 'GENERAL'] = porO[a.obra || 'GENERAL'] || { dias: 0, costo: 0 }; o.dias++; o.costo += dia; });
+    cuerpo = `<div class="g-main"><div class="card"><div class="cardhead"><div><h3>Resumen de ${nomMes(mes)}</h3><div class="sub">Días trabajados y horas extra por persona.</div></div><input type="month" id="asM" value="${mes}" style="border:1.5px solid var(--line);border-radius:10px;padding:8px 10px"></div>
+      ${eq.map(e => { const p = porP[e.id] || { pres: 0, aus: 0, otr: 0, he: 0 }; return `<div class="row"><span><b>${esc(e.nombre)}</b><div style="font-size:12px;color:var(--muted)">${p.aus} ausencias · ${p.otr} licencias/vacaciones</div></span><span style="text-align:right"><b>${p.pres} días</b><div style="font-size:12px;color:var(--muted)">${p.he} h extra</div></span></div>`; }).join('') || '<div class="empty">Sin personas.</div>'}</div>
+      <div class="card"><h3>Mano de obra por trabajo</h3><div class="sub">Costo estimado: sueldo líquido ÷ 22 días × días en cada obra.</div>
+      ${Object.entries(porO).map(([k, v]) => `<div class="row"><span>${esc(nomL(k))}<div style="font-size:12px;color:var(--muted)">${v.dias} días-persona</div></span><b>${fmt(v.costo)}</b></div>`).join('') || '<div class="empty">Sin asistencia registrada este mes.</div>'}</div></div>`;
+  }
+  return `<div>
+  <div class="titulo"><div><div class="k">Recursos</div><h2>Equipo</h2><p>Tu gente, su asistencia diaria y el costo de mano de obra por trabajo.</p></div><button class="btn gold" id="eNueva">+ Persona</button></div>
+  <div class="barra"><div class="chips">${['Asistencia', 'Resumen del mes', 'Personas'].map(x => `<button class="chip ${sub === x ? 'on' : ''}" data-subeq="${x}">${x}</button>`).join('')}</div></div>
+  ${cuerpo}</div>`;
+}
+function formPersona(e) {
+  const nuevo = !e; e = e || { nombre: '', cargo: '', telefono: '', sueldo: '', inicio: hoyISO(), activo: 'Sí', nota: '' };
+  const cuerpo = `<div class="f"><label>Nombre</label><input id="pNom" value="${esc(e.nombre)}"></div>
+    <div class="g2"><div class="f"><label>Cargo</label><input id="pCar" value="${esc(e.cargo)}" placeholder="Supervisor, ayudante…"></div><div class="f"><label>Teléfono</label><input id="pTel" value="${esc(e.telefono)}"></div></div>
+    <div class="g2"><div class="f"><label>Sueldo líquido ($)</label><input id="pSue" type="number" inputmode="numeric" value="${e.sueldo}"></div><div class="f"><label>Desde</label><input id="pIni" type="date" value="${esc(e.inicio)}"></div></div>
+    <div class="g2"><div class="f"><label>Estado</label><select id="pAct"><option value="Sí" ${String(e.activo) !== 'No' ? 'selected' : ''}>Activo</option><option value="No" ${String(e.activo) === 'No' ? 'selected' : ''}>Inactivo</option></select></div><div class="f"><label>Nota</label><input id="pNot" value="${esc(e.nota)}"></div></div>`;
+  abrir(nuevo ? 'Nueva persona' : esc(e.nombre), 'Equipo VERTIKA', cuerpo, () => {
+    const d = { _fila: e._fila, nombre: val('pNom'), cargo: val('pCar'), telefono: val('pTel'), sueldo: Number(val('pSue')) || 0, inicio: val('pIni'), activo: val('pAct'), nota: val('pNot') };
+    if (!d.nombre) { toast('Falta el nombre.', true); return false; }
+    return guardarT('Equipo', d, 'Equipo actualizado');
+  }, nuevo ? null : () => cargar('borrarTabla', { tabla: 'Equipo', fila: e._fila }, 'Persona eliminada'));
+}
+
+/* ----- Inventario ----- */
+function stockDe(cod) { return L('movInv').filter(m => String(m.codigo) === String(cod)).reduce((s, m) => s + (m.tipo === 'Salida' ? -1 : 1) * (Number(m.cantidad) || 0), 0); }
+function vInventario() {
+  const q = (S.invQ || '').toLowerCase(), items = L('inventario').map(i => Object.assign({ stock: stockDe(i.codigo) }, i));
+  const ver = items.filter(i => !q || String(i.codigo).toLowerCase().includes(q) || String(i.material).toLowerCase().includes(q) || String(i.categoria).toLowerCase().includes(q)).sort((a, b) => ((a.stock <= (Number(a.minimo) || 0)) ? 0 : 1) - ((b.stock <= (Number(b.minimo) || 0)) ? 0 : 1) || String(a.material).localeCompare(String(b.material)));
+  const bajos = items.filter(i => Number(i.minimo) > 0 && i.stock <= Number(i.minimo)), valor = items.reduce((s, i) => s + Math.max(0, i.stock) * (Number(i.costo) || 0), 0);
+  const movs = L('movInv').slice(-12).reverse();
+  return `<div>
+  <div class="titulo"><div><div class="k">Recursos</div><h2>Inventario de bodega</h2><p>Escanea con el lector USB o la cámara, registra entradas y salidas por obra e imprime etiquetas.</p></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn ghost" id="iEtiq">Etiquetas</button><button class="btn gold" id="iNuevo">+ Material</button></div></div>
+  <div class="kpis" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+    <div class="card kpi" style="--c:${C_ING}"><div class="l">Materiales</div><div class="v">${items.length}</div><div class="n">en bodega</div></div>
+    <div class="card kpi" style="--c:#d93b30"><div class="l">Bajo el mínimo</div><div class="v" style="color:${bajos.length ? 'var(--bad)' : 'inherit'}">${bajos.length}</div><div class="n">${bajos.slice(0, 3).map(i => esc(i.material)).join(', ') || 'Todo en orden'}</div></div>
+    <div class="card kpi" style="--c:${C_GAS}"><div class="l">Valor en bodega</div><div class="v">${fmt(valor)}</div><div class="n">stock × costo unitario</div></div>
+  </div>
+  <div class="barra" style="flex-wrap:nowrap"><input id="iBus" value="${esc(S.invQ || '')}" placeholder="Escanea o escribe código / material y presiona Enter" style="flex:1;border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;font-size:15px;background:#fff" autocomplete="off">
+    ${'BarcodeDetector' in window ? '<button class="btn" id="iCam">Cámara</button>' : ''}</div>
+  <div class="g-main"><div class="tabla">
+    <div class="it th"><span>Código</span><span>Material</span><span class="e">Estado</span><span style="text-align:right">Stock</span><span style="text-align:right">Mínimo</span></div>
+    ${ver.length ? ver.map(i => { const bajo = Number(i.minimo) > 0 && i.stock <= Number(i.minimo); return `<button class="it" data-inv="${esc(i.codigo)}"><span class="nn" style="font-size:11px">${esc(i.codigo)}</span><span><div class="t">${esc(i.material)}</div><div class="s">${esc(i.categoria || '')}${i.ubicacion ? ' · ' + esc(i.ubicacion) : ''}</div><span class="solo-m">${bajo ? '<span class="pill bad">Reponer</span>' : ''}</span></span><span class="e">${bajo ? '<span class="pill bad">Reponer</span>' : '<span class="pill ok">OK</span>'}</span><span class="m">${(+i.stock).toLocaleString('es-CL')} <small>${esc(i.unidad || '')}</small></span><span class="m hide-m"><small>${i.minimo || '—'}</small></span></button>`; }).join('') : `<div class="empty">${q ? 'No encontré "' + esc(S.invQ) + '". <button class="btn ghost sm" id="iCrearQ">Crear material con ese código</button>' : 'Agrega tu primer material.'}</div>`}
+  </div>
+  <div class="card"><h3>Últimos movimientos</h3><div class="sub">Entradas y salidas de bodega.</div>${movs.map(m => `<div class="row"><span><span class="pill ${m.tipo === 'Salida' ? 'warn' : 'ok'}">${esc(m.tipo)}</span> ${esc(m.material || m.codigo)}<div style="font-size:12px;color:var(--muted)">${fDMY(m.fecha)}${m.obra ? ' · ' + esc(m.obra) : ''}${m.persona ? ' · ' + esc(m.persona) : ''}</div></span><b>${m.tipo === 'Salida' ? '−' : '+'}${m.cantidad}</b></div>`).join('') || '<div class="empty">Sin movimientos.</div>'}</div></div>
+  </div>`;
+}
+function formMaterial(i, codigoNuevo) {
+  const nuevo = !i; i = i || { codigo: codigoNuevo || ('VK-' + String(L('inventario').length + 1).padStart(4, '0')), material: '', categoria: '', unidad: 'und', minimo: '', ubicacion: '', costo: '' };
+  const stock = nuevo ? 0 : stockDe(i.codigo), obras = ['', 'GENERAL', ...L('obras').filter(o => !['Terminada', 'Pagada'].includes(o.estado)).map(o => o.presupuestoId || o.nombre)];
+  const cuerpo = `${nuevo ? '' : `<div class="calc"><div class="row tot"><span>Stock actual</span><b>${stock.toLocaleString('es-CL')} ${esc(i.unidad || '')}</b></div></div>
+    <div class="card panel" style="background:var(--bg);box-shadow:none;margin-bottom:14px;padding:14px"><h3 style="font-size:14px">Registrar movimiento</h3>
+      <div class="g2" style="margin-top:8px"><div class="f"><label>Tipo</label><select id="mvT"><option>Salida</option><option>Entrada</option></select></div><div class="f"><label>Cantidad</label><input id="mvC" type="number" step="any" inputmode="decimal"></div></div>
+      <div class="g2"><div class="f"><label>Obra</label><select id="mvO">${obras.map(x => `<option value="${esc(x)}">${esc(x || '—')}</option>`).join('')}</select></div><div class="f"><label>Quién</label><input id="mvP" list="dlPersInv"></div></div>
+      <datalist id="dlPersInv">${L('equipo').map(e => `<option value="${esc(e.nombre)}">`).join('')}</datalist>
+      <button type="button" class="btn sm" id="mvOk">Registrar ${'movimiento'}</button></div>`}
+    <div class="g2"><div class="f"><label>Código (etiqueta)</label><input id="iCod" value="${esc(i.codigo)}" ${nuevo ? '' : 'disabled'}></div><div class="f"><label>Unidad</label><input id="iUni" value="${esc(i.unidad)}"></div></div>
+    <div class="f"><label>Material</label><input id="iMat" value="${esc(i.material)}"></div>
+    <div class="g2"><div class="f"><label>Categoría</label><input id="iCat" value="${esc(i.categoria)}" placeholder="Volcanita, pintura, eléctrico…"></div><div class="f"><label>Ubicación en bodega</label><input id="iUbi" value="${esc(i.ubicacion)}"></div></div>
+    <div class="g2"><div class="f"><label>Stock mínimo (alerta)</label><input id="iMin" type="number" step="any" value="${i.minimo}"></div><div class="f"><label>Costo unitario neto ($)</label><input id="iCos" type="number" value="${i.costo}"></div></div>
+    ${nuevo ? '<div class="f"><label>Stock inicial</label><input id="iIni" type="number" step="any" placeholder="0"></div>' : ''}`;
+  abrir(nuevo ? 'Nuevo material' : esc(i.material), esc(i.codigo), cuerpo, async () => {
+    const d = { _fila: i._fila, codigo: (val('iCod') || '').toUpperCase().replace(/[^A-Z0-9.\- ]/g, ''), material: val('iMat'), categoria: val('iCat'), unidad: val('iUni'), minimo: Number(val('iMin')) || 0, ubicacion: val('iUbi'), costo: Number(val('iCos')) || 0 };
+    if (!d.codigo || !d.material) { toast('Falta código o material.', true); return false; }
+    if (nuevo && L('inventario').some(x => String(x.codigo) === d.codigo)) { toast('Ese código ya existe.', true); return false; }
+    const ok = await guardarT('Inventario', d, 'Material guardado');
+    const ini = nuevo ? Number(val('iIni')) || 0 : 0;
+    if (ok && ini) await guardarT('MovInventario', { fecha: hoyISO(), codigo: d.codigo, material: d.material, tipo: 'Entrada', cantidad: ini, nota: 'Stock inicial' });
+    return ok;
+  }, nuevo ? null : () => cargar('borrarTabla', { tabla: 'Inventario', fila: i._fila }, 'Material eliminado'));
+  const mv = $('#mvOk'); if (mv) mv.onclick = async () => {
+    const c = Number(val('mvC')) || 0; if (!c) { toast('Ingresa la cantidad.', true); return; }
+    if (val('mvT') === 'Salida' && c > stock) { if (!confirm('La salida deja el stock en negativo. ¿Registrar igual?')) return; }
+    mv.disabled = true;
+    if (await guardarT('MovInventario', { fecha: hoyISO(), codigo: i.codigo, material: i.material, tipo: val('mvT'), cantidad: c, obra: val('mvO'), persona: val('mvP') }, 'Movimiento registrado')) dlg.close();
+    mv.disabled = false;
+  };
+}
+async function escanearCamara() {
+  const det = new BarcodeDetector({ formats: ['code_39', 'code_128', 'ean_13', 'qr_code'] });
+  const ov = document.createElement('div'); ov.style.cssText = 'position:fixed;inset:0;z-index:80;background:rgba(34,48,63,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px';
+  ov.innerHTML = '<video playsinline style="width:min(92vw,520px);border-radius:18px;border:3px solid #F1B434"></video><button class="btn gold">Cerrar</button>';
+  document.body.appendChild(ov); const v = ov.querySelector('video'); let st, vivo = true;
+  const cerrar = () => { vivo = false; st && st.getTracks().forEach(t => t.stop()); ov.remove(); };
+  ov.querySelector('button').onclick = cerrar;
+  try { st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }); v.srcObject = st; await v.play(); }
+  catch (e) { cerrar(); toast('No pude abrir la cámara' + (location.protocol === 'http:' ? ' (necesita https; usa el lector USB mientras tanto)' : ''), true); return; }
+  while (vivo) { try { const r = await det.detect(v); if (r.length) { cerrar(); buscarCodigo(r[0].rawValue); return; } } catch (e) {} await new Promise(r => setTimeout(r, 250)); }
+}
+function buscarCodigo(c) {
+  c = String(c || '').trim(); const i = L('inventario').find(x => String(x.codigo).toUpperCase() === c.toUpperCase());
+  if (i) { S.invQ = ''; render(); formMaterial(i); } else { S.invQ = c; render(); }
+}
+// Code 39 (lo leen todos los lectores USB)
+const C39 = { '0': '101001101101', '1': '110100101011', '2': '101100101011', '3': '110110010101', '4': '101001101011', '5': '110100110101', '6': '101100110101', '7': '101001011011', '8': '110100101101', '9': '101100101101', A: '110101001011', B: '101101001011', C: '110110100101', D: '101011001011', E: '110101100101', F: '101101100101', G: '101010011011', H: '110101001101', I: '101101001101', J: '101011001101', K: '110101010011', L: '101101010011', M: '110110101001', N: '101011010011', O: '110101101001', P: '101101101001', Q: '101010110011', R: '110101011001', S: '101101011001', T: '101011011001', U: '110010101011', V: '100110101011', W: '110011010101', X: '100101101011', Y: '110010110101', Z: '100110110101', '-': '100101011011', '.': '110010101101', ' ': '100110101101', '*': '100101101101' };
+function code39(txt) {
+  const bits = ('*' + String(txt).toUpperCase().replace(/[^0-9A-Z.\- ]/g, '') + '*').split('').map(ch => C39[ch]).join('0');
+  let x = 0, r = '';
+  for (let i = 0; i < bits.length; i++) { if (bits[i] === '1') r += `<rect x="${i}" y="0" width="1" height="40" fill="#000"/>`; }
+  return `<svg viewBox="0 0 ${bits.length} 40" preserveAspectRatio="none" style="width:100%;height:13mm;display:block">${r}</svg>`;
+}
+function docEtiquetas(items) {
+  return () => `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:3mm">${items.map(i => `<div style="border:1px solid #C9D3E0;border-radius:3mm;padding:3mm 4mm;break-inside:avoid">
+    <div style="display:flex;justify-content:space-between;align-items:center;font-size:6.5pt;color:#3D5A80;font-weight:800;letter-spacing:.14em"><span>VERTIKA</span><span>${esc(i.ubicacion || '')}</span></div>
+    <div style="font-weight:700;font-size:9pt;margin:1mm 0;line-height:1.2;height:7mm;overflow:hidden">${esc(i.material)}</div>${code39(i.codigo)}
+    <div style="text-align:center;font-size:8pt;letter-spacing:.12em;margin-top:.5mm">${esc(i.codigo)}</div></div>`).join('')}</div>`;
+}
+function docObras() {
+  const hoy = hoyISO(), obras = L('obras').filter(o => !['Pagada'].includes(o.estado));
+  return `${encabezado('INFORME', 'Estado de obras', 'Al ' + fDMY(hoy))}
+  <div class="dsec"><table class="dt"><thead><tr><th>Obra</th><th>Supervisor</th><th>Estado</th><th class="r">Avance</th><th>Término</th><th class="r">Venta</th><th class="r">Costo real</th><th class="r">Margen</th></tr></thead><tbody>
+  ${obras.map(o => { const p = pptoNum(o.presupuestoId), c = costoRealObra(o), v = p ? p.ventaNeta : Number(o.contrato) || 0, atr = o.termino && o.termino < hoy && !['Terminada', 'Pagada'].includes(o.estado); return `<tr><td><b>${esc(o.nombre)}</b>${p ? '<div style="color:#8A9BB0;font-size:7.5pt">Ppto. ' + esc(p.num) + '</div>' : ''}</td><td>${esc(o.supervisores || '')}</td><td>${esc(o.estado)}</td><td class="r">${Number(o.avance) || 0}%</td><td style="white-space:nowrap;color:${atr ? '#d93b30' : 'inherit'}">${fDMY(o.termino)}</td><td class="r">${fmt(v)}</td><td class="r">${fmt(c.total)}</td><td class="r">${pct(v ? (v - c.total) / v : 0)}</td></tr>`; }).join('') || '<tr><td colspan="8">Sin obras.</td></tr>'}
+  </tbody></table></div>${pie()}`;
+}
+async function clickModulos(t) {
+  if (t.dataset.fs) { S.filtroS = t.dataset.fs; render(); return true; }
+  if (t.dataset.fo) { S.filtroO = t.dataset.fo; render(); return true; }
+  if (t.id === 'sNueva') { formSol(); return true; }
+  if (t.dataset.sol) { formSol(L('solicitudes').find(s => String(s._fila) === t.dataset.sol)); return true; }
+  if (t.id === 'sPresup') { presupuestarSol(S.solActual); return true; }
+  if (t.dataset.abrirp) { dlg.close(); abrirEditor(t.dataset.abrirp); return true; }
+  if (t.id === 'sObra') { const p = pptoNum(S.solActual.presupuesto); dlg.close(); formObra(null, p.num); return true; }
+  if (t.id === 'sDesc' || t.id === 'sReab') { dlg.close(); await guardarT('Solicitudes', { _fila: S.solActual._fila, etapa: t.id === 'sDesc' ? 'Descartada' : 'Nueva' }, t.id === 'sDesc' ? 'Solicitud descartada' : 'Solicitud reabierta'); return true; }
+  if (t.id === 'oNueva') { formObra(); return true; }
+  if (t.dataset.obra) { formObra(L('obras').find(o => String(o._fila) === t.dataset.obra)); return true; }
+  if (t.dataset.infobra) { const n = t.dataset.infobra; mostrarDoc('Informe trabajo VERTIKA ' + n, () => docObra(n)); return true; }
+  if (t.dataset.fact) { formFactura(t.dataset.fact); return true; }
+  if (t.dataset.pagar) { const c = L('costos').find(x => String(x.fila) === t.dataset.pagar); if (c && confirm(`¿Marcar como pagado ${fmt(c.total)} a ${c.proveedor}?`)) await cargar('editarCosto', { fila: c.fila, pagado: Math.round(c.total) }, 'Pago a proveedor registrado'); return true; }
+  if (t.dataset.subeq) { S.subEq = t.dataset.subeq; render(); return true; }
+  if (t.id === 'eNueva') { formPersona(); return true; }
+  if (t.dataset.pers) { formPersona(L('equipo').find(e => String(e._fila) === t.dataset.pers)); return true; }
+  if (t.id === 'asGuardar') {
+    const f = val('asF'), filas = [...document.querySelectorAll('.asis')].map(r => ({ fecha: f, personaId: r.dataset.pid, persona: r.dataset.pn, estado: r.querySelector('[data-k=estado]').value, obra: r.querySelector('[data-k=obra]').value, horasExtra: Number(r.querySelector('[data-k=horasExtra]').value) || 0 }));
+    t.disabled = true; await cargar('guardarVarios', { tabla: 'Asistencia', filas }, 'Asistencia guardada'); return true;
+  }
+  if (t.id === 'iNuevo') { formMaterial(); return true; }
+  if (t.id === 'iCrearQ') { formMaterial(null, S.invQ.toUpperCase()); return true; }
+  if (t.dataset.inv) { formMaterial(L('inventario').find(i => String(i.codigo) === t.dataset.inv)); return true; }
+  if (t.id === 'iCam') { escanearCamara(); return true; }
+  if (t.id === 'iEtiq') { const q = (S.invQ || '').toLowerCase(); const its = L('inventario').filter(i => !q || String(i.codigo).toLowerCase().includes(q) || String(i.material).toLowerCase().includes(q)); mostrarDoc('Etiquetas inventario VERTIKA', docEtiquetas(its)); return true; }
+  if (t.dataset.ir) { S.vista = t.dataset.ir; render(); window.scrollTo(0, 0); return true; }
+  if (t.id === 'iObras') { mostrarDoc('Estado de obras VERTIKA ' + fDMY(hoyISO()), docObras); return true; }
+  return false;
+}
+document.addEventListener('keydown', e => { if (e.target.id === 'iBus' && e.key === 'Enter') { e.preventDefault(); buscarCodigo(e.target.value); } });
+document.addEventListener('change', e => {
+  if (e.target.id === 'asF') { S.asisFecha = e.target.value; render(); }
+  if (e.target.id === 'asM') { S.asisMes = e.target.value; render(); }
+});
+document.addEventListener('input', e => { if (e.target.id === 'iBus' && !e.target.value) { S.invQ = ''; } });
+function badges() {
+  if (!S.datos) return;
+  const n = { solicitudes: L('solicitudes').filter(s => etapaSol(s) === 'Nueva').length,
+    facturacion: L('presupuestos').filter(p => ADJ.includes(p.estado) && p.fechaFactura && sumaDias(p.fechaFactura, p.diasPago || 30) < hoyISO() && p.total - p.cobrado > 0).length,
+    inventario: L('inventario').filter(i => Number(i.minimo) > 0 && stockDe(i.codigo) <= Number(i.minimo)).length,
+    obras: L('obras').filter(o => o.termino && o.termino < hoyISO() && !['Terminada', 'Pagada'].includes(o.estado)).length };
+  document.querySelectorAll('nav .bd').forEach(b => { const v = n[b.dataset.bd] || 0; b.textContent = v; b.classList.toggle('on', v > 0); });
+}
+function hoyEmpresa() {
+  const sols = L('solicitudes').filter(s => etapaSol(s) === 'Nueva'), obrasA = L('obras').filter(o => !['Terminada', 'Pagada'].includes(o.estado));
+  const atr = obrasA.filter(o => o.termino && o.termino < hoyISO()), venc = L('presupuestos').filter(p => ADJ.includes(p.estado) && p.fechaFactura && sumaDias(p.fechaFactura, p.diasPago || 30) < hoyISO() && p.total - p.cobrado > 0);
+  const bajos = L('inventario').filter(i => Number(i.minimo) > 0 && stockDe(i.codigo) <= Number(i.minimo));
+  const c = (ir, l, v, n, col) => `<button class="card kpi" data-ir="${ir}" style="--c:${col};text-align:left;border:0;cursor:pointer;width:100%"><div class="l">${l}</div><div class="v">${v}</div><div class="n">${n}</div></button>`;
+  return `<div class="kpis" style="margin-bottom:22px">
+    ${c('solicitudes', 'Solicitudes nuevas', sols.length, sols.length ? esc(sols[sols.length - 1].titulo || '') : 'Nada pendiente', '#F1B434')}
+    ${c('obras', 'Obras activas', obrasA.length, atr.length ? `<span class="dn-t">${atr.length} atrasada${atr.length > 1 ? 's' : ''}</span>` : 'Todas a tiempo', '#3D5A80')}
+    ${c('facturacion', 'Facturas vencidas', venc.length, venc.length ? fmt(venc.reduce((s, p) => s + p.total - p.cobrado, 0)) + ' por cobrar' : 'Al día', '#d93b30')}
+    ${c('inventario', 'Materiales por reponer', bajos.length, bajos.slice(0, 2).map(i => esc(i.material)).join(', ') || 'Bodega OK', '#22303F')}
+  </div>`;
+}
+
 /* ---------- caja chica y rendiciones ---------- */
 const DOCS = ['Boleta', 'Factura', 'Sin documento'];
 const personas = () => [...new Set((S.datos.rendiciones || []).map(r => r.persona).filter(Boolean))];
@@ -921,6 +1305,11 @@ function comprimir(file) {
       URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', .72)); };
     img.onerror = () => rej(new Error('No pude leer la foto.')); img.src = url;
   });
+}
+async function leerArchivo(f) {
+  if (f.size > 15 * 1024 * 1024) throw new Error('El archivo pesa más de 15 MB.');
+  if (f.type.startsWith('image/')) return comprimir(f);
+  return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(new Error('No pude leer el archivo.')); r.readAsDataURL(f); });
 }
 function formMov(tipo, r) {
   const D = S.datos, nuevo = !r;
@@ -996,6 +1385,7 @@ async function clickExtra(t) {
   if (t.id === 'iCartera') { mostrarDoc('Cartera de presupuestos VERTIKA ' + fDMY(hoyISO()), docCartera); return true; }
   if (t.id === 'iObra') { const n = val('iTrabajo'); mostrarDoc('Informe trabajo VERTIKA ' + n, () => docObra(n)); return true; }
   if (await clickCaja(t)) return true;
+  if (await clickModulos(t)) return true;
   if (t.id === 'docCerrar') { cerrarDoc(); return true; }
   if (t.id === 'docPdf') { imprimirDoc(); return true; }
   if (t.id === 'bGuardaEmp') { const d = {}; document.querySelectorAll('[data-emp]').forEach(el => d[el.dataset.emp] = el.value.trim()); await cargar('guardarEmpresa', d, 'Datos de la empresa guardados'); return true; }
@@ -1066,6 +1456,9 @@ function salir() { lsSet('vkf_clave', ''); S = Object.assign(S, { datos: null, d
 
 let _w = innerWidth; addEventListener('resize', () => { if ((_w < 760) !== (innerWidth < 760) && S.datos) render(); _w = innerWidth; });
 
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.__instalar = e; if (S.vista === 'ajustes' && S.datos) render(); });
+document.addEventListener('click', async e => { if (e.target.id === 'bInstalar' && window.__instalar) { window.__instalar.prompt(); await window.__instalar.userChoice; window.__instalar = null; render(); } });
+
 /* ---------- inicio ---------- */
 (function init() {
   if (urlApi() && lsGet('vkf_clave')) { entrarApp(); cargar(); }
@@ -1112,7 +1505,19 @@ function demoDatos() {
     R('m9', 0, 2, 'Ayudante ejemplo', 'Fondo', '', '', 'Caja chica diciembre', '', 100000, false),
     R('m10', 0, 4, 'Ayudante ejemplo', 'Gasto', '006', 'Easy', 'Cinta y masilla', 'Boleta', 15400, true)
   ];
-  return { presupuestos, costos, fijos, partidas, empresa, rendiciones, config: { iva: .19, saldo: 6200000, mesesReserva: 1, renta: .25, gg: .08, utilidad: .1 },
+  const solicitudes = [
+    { _fila: 2, id: 'OT-003', titulo: 'Cambio de 6 palmetas de cielo en pasillo 3', lugar: 'Pasillo 3, piso 2', quien: 'Contacto ejemplo', contacto: '+56 9 1234 5678', plazo: 'esta semana', detalle: 'Hay palmetas manchadas por filtración.', oc: '—', estado: 'Nuevo', creado: '07/12/2026 9:12:00', etapa: 'Nueva', presupuesto: '', prioridad: 'Urgente', canal: 'WhatsApp' },
+    { _fila: 3, id: 'OT-004', titulo: 'Aislación techumbre bodega', lugar: 'Bodega central', quien: 'Contacto ejemplo', contacto: '', plazo: 'enero', detalle: '', oc: '—', estado: 'Completado', creado: '04/12/2026 11:00:00', etapa: 'Presupuestada', presupuesto: '007', prioridad: 'Normal', canal: 'Correo' },
+    { _fila: 4, id: 'OT-005', titulo: 'Mobiliario sala de espera', lugar: 'Hall', quien: 'Contacto ejemplo', contacto: '', plazo: '', detalle: '', oc: '—', estado: 'Completado', creado: '02/12/2026 10:00:00', etapa: 'Presupuestada', presupuesto: '006', prioridad: 'Normal', canal: 'WhatsApp' }];
+  const obras = [{ _fila: 2, id: 'ob1', nombre: 'Mobiliario y acrílicos sala de espera', presupuestoId: '006', supervisores: 'Supervisor ejemplo', estado: 'En ejecución', inicio: F(0, 3), termino: F(0, 5), avance: 60, notaAvance: 'Faltan acrílicos' },
+    { _fila: 3, id: 'ob2', nombre: 'Habilitación oficina de mantenimiento', presupuestoId: '005', supervisores: 'Supervisor ejemplo', estado: 'Terminada', inicio: F(1, 2), termino: F(1, 25), avance: 100, notaAvance: '' }];
+  const equipo = [{ _fila: 2, id: 'e1', nombre: 'Supervisor ejemplo', cargo: 'Supervisor', telefono: '', sueldo: 1450000, inicio: F(5, 1), activo: 'Sí' }, { _fila: 3, id: 'e2', nombre: 'Ayudante ejemplo', cargo: 'Ayudante', telefono: '', sueldo: 690000, inicio: F(5, 1), activo: 'Sí' }];
+  const asistencia = []; [1, 2, 3, 4, 5].forEach(d => equipo.forEach(e => asistencia.push({ fecha: F(0, d), personaId: e.id, persona: e.nombre, obra: '006', estado: d === 2 && e.id === 'e2' ? 'Ausente' : 'Presente', horasExtra: d === 4 ? 2 : 0 })));
+  const inventario = [{ _fila: 2, codigo: 'VK-0001', material: 'Volcanita RH 15 mm', categoria: 'Tabiquería', unidad: 'plancha', minimo: 10, ubicacion: 'Rack A', costo: 9800 }, { _fila: 3, codigo: 'VK-0002', material: 'Montante 60x38x0,85', categoria: 'Perfilería', unidad: 'tira', minimo: 20, ubicacion: 'Rack B', costo: 3900 }, { _fila: 4, codigo: 'VK-0003', material: 'Pintura esmalte al agua blanca', categoria: 'Pintura', unidad: 'galón', minimo: 4, ubicacion: 'Estante 1', costo: 21500 }];
+  const movInv = [{ fecha: F(1, 3), codigo: 'VK-0001', material: 'Volcanita RH 15 mm', tipo: 'Entrada', cantidad: 30 }, { fecha: F(0, 3), codigo: 'VK-0001', material: 'Volcanita RH 15 mm', tipo: 'Salida', cantidad: 22, obra: '006', persona: 'Supervisor ejemplo' }, { fecha: F(1, 3), codigo: 'VK-0002', material: 'Montante 60x38x0,85', tipo: 'Entrada', cantidad: 40 }, { fecha: F(1, 3), codigo: 'VK-0003', material: 'Pintura esmalte al agua blanca', tipo: 'Entrada', cantidad: 6 }];
+  presupuestos.forEach(p => { if (p.fechaFactura && p.estado !== 'Aprobado') { p.nFactura = String(100 + Number(p.num)); p.diasPago = 30; } });
+  const gastosApp = [{ obraId: 'ob1', monto: 45000, detalle: 'Flete' }], usuariosApp = [{ nombre: 'Clemente Cuadra', rol: 'Admin', activo: 'TRUE' }, { nombre: 'Supervisor ejemplo', rol: 'Supervisor', activo: 'TRUE' }];
+  return { presupuestos, costos, fijos, partidas, empresa, rendiciones, solicitudes, obras, gastosApp, usuariosApp, equipo, asistencia, inventario, movInv, avisos: [], config: { iva: .19, saldo: 6200000, mesesReserva: 1, renta: .25, gg: .08, utilidad: .1 },
     resumen: { 'Saldo en la cuenta': 6200000, 'Por cobrar a clientes': 14870000, 'Por pagar a proveedores': 3540000, 'Reserva para IVA': 1260000, 'Reserva para impuesto a la renta': 1700000, 'Reserva de gastos fijos': 2465000, 'Disponible para usar hoy': -2765000, 'Disponible contando lo que te deben': 12105000, 'Estado de la caja': 'Falta caja', 'Mes a declarar en el F29': F(1, 1), 'IVA débito del mes': 1311000, 'IVA crédito del mes': 851000, 'IVA a pagar en el F29': 460000, 'Remanente a favor para el mes siguiente': 0, 'Presupuestos en espera': 2, 'Ventas netas en espera': 4000000, 'Costos directos': 2650000, 'Margen si te los adjudican': 1350000, 'IVA a pagar si te los adjudican': 256500 },
     actualizado: new Date().toISOString() };
 }
@@ -1129,6 +1534,13 @@ function demoApi(accion, d) {
     if (accion === 'borrarFijo') D.fijos = D.fijos.filter(f => String(f.fila) !== String(d.fila));
     if (accion === 'guardarConfig') Object.assign(D.config, d);
     if (accion === 'guardarEmpresa') Object.assign(D.empresa, d);
+    const TK = { Solicitudes: 'solicitudes', Obras: 'obras', Equipo: 'equipo', Asistencia: 'asistencia', Inventario: 'inventario', MovInventario: 'movInv' };
+    const upsert = (tabla, x) => { const arr = D[TK[tabla]]; let o = x._fila && arr.find(r => String(r._fila) === String(x._fila));
+      if (!o && tabla === 'Asistencia') o = arr.find(r => r.fecha === x.fecha && String(r.personaId) === String(x.personaId));
+      if (o) Object.assign(o, x); else arr.push(Object.assign({ _fila: Date.now() + Math.random(), id: tabla === 'Solicitudes' ? 'OT-' + String(arr.length + 3).padStart(3, '0') : 'x' + Date.now(), creado: new Date().toLocaleString('es-CL') }, x)); };
+    if (accion === 'guardarTabla') upsert(d.tabla, d.datos);
+    if (accion === 'guardarVarios') d.filas.forEach(f => upsert(d.tabla, f));
+    if (accion === 'borrarTabla') D[TK[d.tabla]] = D[TK[d.tabla]].filter(r => String(r._fila) !== String(d.fila));
     if (accion === 'guardarMovRend') { const x = d.id && D.rendiciones.find(r => r.id === d.id); const v = Object.assign({}, d, { respaldo: d.foto ? '#' : (d.respaldo || '') }); delete v.foto;
       if (x) Object.assign(x, v); else D.rendiciones.push(Object.assign({ id: 'm' + Date.now(), cierre: '', nDoc: '', num: '', proveedor: '', documento: '', estado: 'Pendiente' }, v)); }
     if (accion === 'borrarMovRend') D.rendiciones = D.rendiciones.filter(r => r.id !== d.id);
