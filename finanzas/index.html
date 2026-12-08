@@ -493,7 +493,23 @@ function render() {
   if (S.datos.avisos && S.datos.avisos.length && !S.avisado) { S.avisado = true; toast('Aviso: ' + S.datos.avisos[0], true); }
 }
 
+// Caja en neto (lo que entró y salió de verdad) y caja auxiliar de IVA aparte
+function cajaCalc() {
+  const D = S.datos, iva = D.config.iva || .19, K = calc(D);
+  let cobradoNeto = 0, ivaCobrado = 0, pagadoNeto = 0, ivaPagado = 0, porCobrar = 0;
+  D.presupuestos.forEach(p => { const c = Number(p.cobrado) || 0; cobradoNeto += c / (1 + iva); ivaCobrado += c - c / (1 + iva); porCobrar += Number(p.porCobrar) || 0; });
+  D.costos.forEach(c => { const pg = Number(c.pagado) || 0; if (!pg || !c.total) return; const fr = pg / c.total; pagadoNeto += c.neto * fr; ivaPagado += (c.iva || 0) * fr; });
+  const meses = Math.max(0, diasEntre(K.desde + '-01', hoyYM() + '-01') / 30.4 + 1) | 0;
+  const fijos = K.fijosMes * meses, resFijos = K.fijosMes * (D.config.mesesReserva || 0);
+  const porPagar = D.costos.reduce((s, c) => s + (Number(c.porPagar) || 0), 0), saldo = Number(D.config.saldo) || 0;
+  const operativa = cobradoNeto - pagadoNeto - fijos, ivaNeto = ivaCobrado - ivaPagado;
+  const disponible = saldo - Math.max(0, ivaNeto) - porPagar - resFijos;
+  const r = x => Math.round(x);
+  return { cobradoNeto: r(cobradoNeto), pagadoNeto: r(pagadoNeto), fijos: r(fijos), operativa: r(operativa), ivaCobrado: r(ivaCobrado), ivaPagado: r(ivaPagado), iva: r(ivaNeto), saldo, porPagar: r(porPagar), resFijos: r(resFijos), disponible: r(disponible), porCobrar: r(porCobrar) };
+}
 function vPanel() {
+  const F29 = ivaMeses(1)[0];
+  const CJ = cajaCalc();
   const D = S.datos, K = calc(D);
   if (!S.mes) S.mes = hoyYM() > K.ultimo ? hoyYM() : K.ultimo;
   const m = K.get(S.mes), ant = K.get(sumMes(S.mes, -1));
@@ -529,20 +545,27 @@ function vPanel() {
     <div class="card"><h3>Adónde se fue el dinero</h3><div class="sub">Gastos de ${nomMes(S.mes)} por proveedor y concepto</div>${dona(m.cat)}</div>
   </div>
   <div class="g-3">
-    <div class="card"><div class="cardhead"><div><h3>Caja hoy</h3><div class="sub">Cuenta BCI y lo que debes reservar</div></div><span class="pill ${/falta/i.test(estadoCaja) ? 'bad' : 'ok'}">${esc(estadoCaja || '—')}</span></div>
-      <div class="row"><span>Saldo en la cuenta</span><b>${fmt(rv('Saldo en la cuenta'))}</b></div>
-      <div class="row"><span>Por cobrar a clientes</span><b>${fmt(rv('Por cobrar a clientes'))}</b></div>
-      <div class="row"><span>Por pagar a proveedores</span><b>${fmt(rv('Por pagar a proveedores'))}</b></div>
-      <div class="row"><span>Reservas (IVA, renta, fijos)</span><b>${fmt(rv('Reserva para IVA') + rv('Reserva para impuesto a la renta') + rv('Reserva de gastos fijos'))}</b></div>
-      <div class="row tot"><span>Disponible hoy</span><b class="${rv('Disponible para usar hoy') < 0 ? 'neg' : ''}">${fmtS(rv('Disponible para usar hoy'))}</b></div>
-      <div class="row"><span>Contando lo que te deben</span><b class="${rv('Disponible contando lo que te deben') < 0 ? 'neg' : ''}">${fmtS(rv('Disponible contando lo que te deben'))}</b></div>
+    <div class="card"><div class="cardhead"><div><h3>Caja</h3><div class="sub">Plata real que entró y salió, sin mezclar el IVA.</div></div><span class="pill ${CJ.disponible < 0 ? 'bad' : 'ok'}">${CJ.disponible < 0 ? 'Falta caja' : 'Caja OK'}</span></div>
+      <div class="row"><span>Cobrado a clientes (neto)</span><b>${fmt(CJ.cobradoNeto)}</b></div>
+      <div class="row"><span>Pagado a proveedores (neto)</span><b>−${fmt(CJ.pagadoNeto)}</b></div>
+      ${CJ.fijos ? `<div class="row"><span>Gastos fijos del período</span><b>−${fmt(CJ.fijos)}</b></div>` : ''}
+      <div class="row tot"><span>Caja operativa</span><b class="${CJ.operativa < 0 ? 'neg' : ''}">${fmtS(CJ.operativa)}</b></div>
+      <div style="background:var(--bg);border-radius:12px;padding:4px 12px;margin:10px 0">
+        <div class="row" style="font-size:12px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.05em"><span>Caja auxiliar IVA</span><span></span></div>
+        <div class="row"><span>IVA cobrado en ventas</span><b>${fmt(CJ.ivaCobrado)}</b></div>
+        <div class="row"><span>IVA pagado en compras</span><b>−${fmt(CJ.ivaPagado)}</b></div>
+        <div class="row tot"><span>${CJ.iva >= 0 ? 'IVA a guardar para el SII' : 'Crédito IVA a favor'}</span><b>${fmt(Math.abs(CJ.iva))}</b></div></div>
+      <div class="row"><span>Saldo cuenta BCI</span><b>${CJ.saldo ? fmt(CJ.saldo) : '<span style="color:var(--muted);font-weight:500">ingrésalo en Ajustes</span>'}</b></div>
+      <div class="row tot"><span>Disponible para usar</span><b class="${CJ.disponible < 0 ? 'neg' : ''}">${fmtS(CJ.disponible)}</b></div>
+      <div class="nota">Disponible = saldo BCI − IVA a guardar − deudas con proveedores${CJ.resFijos ? ' − reserva de gastos fijos' : ''}. Por cobrar (con IVA): ${fmt(CJ.porCobrar)}.</div>
     </div>
-    <div class="card"><h3>IVA del mes (F29)</h3><div class="sub">Mes a declarar: ${esc(R['Mes a declarar en el F29'] ? nomMes(String(R['Mes a declarar en el F29']).slice(0, 7)) : '—')}</div>
-      <div class="row"><span>IVA débito (ventas)</span><b>${fmt(rv('IVA débito del mes'))}</b></div>
-      <div class="row"><span>IVA crédito (compras)</span><b>${fmt(rv('IVA crédito del mes'))}</b></div>
-      <div class="row tot"><span>IVA a pagar</span><b>${fmt(rv('IVA a pagar en el F29'))}</b></div>
-      <div class="row"><span>Remanente a favor</span><b>${fmt(rv('Remanente a favor para el mes siguiente'))}</b></div>
-      <div class="nota">Se paga hasta el día 20 del mes siguiente. Confírmalo con tu contador.</div>
+    <div class="card"><h3>F29 del mes</h3><div class="sub">${nomMes(F29.k)} · se paga hasta el ${fDMY(F29.vence)}</div>
+      <div class="row"><span>IVA débito (facturas emitidas)</span><b>${fmt(F29.deb)}</b></div>
+      <div class="row"><span>IVA crédito (facturas de compra)</span><b>−${fmt(F29.cre)}</b></div>
+      <div class="row"><span>IVA a pagar${F29.rem ? ` <small style="color:var(--muted)">(remanente ${fmt(F29.rem)} pasa al mes siguiente)</small>` : ''}</span><b>${fmt(F29.pagar)}</b></div>
+      <div class="row"><span>PPM ${String(tasaPPM()).replace('.', ',')}% de ${fmt(F29.ventas)} vendido neto</span><b>${fmt(F29.ppm)}</b></div>
+      <div class="row tot"><span>Total a pagar F29</span><b>${fmt(F29.total)}</b></div>
+      <div class="nota">PPM: tasa en Ajustes → Datos de la empresa. Confirma la tasa y el F29 con tu contador.</div>
     </div>
     <div class="card"><h3>Presupuestos en espera</h3><div class="sub">Enviados y aún sin adjudicar</div>
       <div class="row"><span>Cantidad</span><b>${rv('Presupuestos en espera')}</b></div>
@@ -656,7 +679,7 @@ function formCosto(c) {
 }
 
 /* ---------- editor de presupuesto con partidas ---------- */
-const CAMPOS_EMP = [['Razón social'], ['RUT'], ['Giro'], ['Dirección'], ['Correo'], ['Teléfono'], ['Sitio web'], ['Banco'], ['Tipo de cuenta'], ['N.º de cuenta'], ['Correo para comprobantes'], ['Validez de la oferta (días)'], ['Condiciones', 'area']];
+const CAMPOS_EMP = [['Razón social'], ['RUT'], ['Giro'], ['Dirección'], ['Correo'], ['Teléfono'], ['Sitio web'], ['Banco'], ['Tipo de cuenta'], ['N.º de cuenta'], ['Correo para comprobantes'], ['Validez de la oferta (días)'], ['Tasa PPM (%)'], ['Condiciones', 'area']];
 const UNIDADES = ['m²', 'ml', 'm³', 'und', 'gl', 'kg', 'día', 'hr'];
 const numerar = ps => { let t = 0, i = 0; return ps.map(r => r.tipo === 'T' ? (t++, i = 0, String(t)) : (i++, (t || 1) + '.' + i)); };
 
@@ -827,6 +850,7 @@ function vInformes() {
 }
 function docMensual(k) {
   return () => {
+    const CJ = cajaCalc(), F2 = ivaMeses(24).find(x => x.k === k) || { deb: 0, cre: 0, pagar: 0, ppm: 0, total: 0 };
     const D = S.datos, K = calc(D), m = K.get(k), ant = K.get(sumMes(k, -1));
     const serie = Array.from({ length: 6 }, (_, i) => Object.assign(K.get(sumMes(k, i - 5)), { sel: i === 5 }));
     const mb = m.mb || K.mbGlobal, pe = mb > 0 ? (m.fijos + m.gen) / mb : null, R = D.resumen || {}, rv = x => Number(R[x]) || 0;
@@ -840,13 +864,15 @@ function docMensual(k) {
       ${serie.map(x => `<tr><td style="text-transform:capitalize">${nomMes(x.k)}</td><td class="r">${fmt(x.ing)}</td><td class="r">${fmt(x.cd)}</td><td class="r">${fmt(x.gen + x.fijos)}</td><td class="r" style="color:${x.gan < 0 ? '#d93b30' : 'inherit'}">${fmtS(x.gan)}</td><td class="r">${pct(x.mg)}</td></tr>`).join('')}</tbody></table></div>
     <div class="dg"><div class="dsec" style="margin:0"><h3>Adónde se fue el dinero</h3>${cats.length ? `<table class="dt"><tbody>${cats.map(([n, v]) => `<tr><td>${esc(n)}</td><td class="r">${fmt(v)}</td><td class="r" style="width:14mm;color:#8A9BB0">${pct(v / tg)}</td></tr>`).join('')}<tr class="tot"><td>Total gastos</td><td class="r">${fmt(tg)}</td><td></td></tr></tbody></table>` : '<p>Sin gastos registrados.</p>'}</div>
     <div class="dsec" style="margin:0"><h3>Trabajos que cuentan en el mes</h3>${adj.length ? `<table class="dt"><tbody>${adj.map(p => `<tr><td><b>${esc(p.num)}</b> ${esc(String(p.descripcion).slice(0, 60))}</td><td class="r">${fmt(p.ventaNeta)}</td></tr>`).join('')}</tbody></table>` : '<p>Ningún trabajo adjudicado con factura en este mes.</p>'}</div></div>
-    <div class="dg"><div class="dbx"><h4>Caja hoy</h4>
-      <div class="r"><span>Saldo cuenta</span><b>${fmt(rv('Saldo en la cuenta'))}</b></div><div class="r"><span>Por cobrar</span><b>${fmt(rv('Por cobrar a clientes'))}</b></div>
-      <div class="r"><span>Por pagar</span><b>${fmt(rv('Por pagar a proveedores'))}</b></div><div class="r"><span>Reservas</span><b>${fmt(rv('Reserva para IVA') + rv('Reserva para impuesto a la renta') + rv('Reserva de gastos fijos'))}</b></div>
-      <div class="r"><span>Disponible</span><b style="color:${rv('Disponible para usar hoy') < 0 ? '#d93b30' : 'inherit'}">${fmtS(rv('Disponible para usar hoy'))}</b></div></div>
-    <div class="dbx"><h4>IVA a declarar (F29)</h4>
-      <div class="r"><span>Débito</span><b>${fmt(rv('IVA débito del mes'))}</b></div><div class="r"><span>Crédito</span><b>${fmt(rv('IVA crédito del mes'))}</b></div>
-      <div class="r"><span>A pagar</span><b>${fmt(rv('IVA a pagar en el F29'))}</b></div><div class="r"><span>Remanente</span><b>${fmt(rv('Remanente a favor para el mes siguiente'))}</b></div></div></div>
+    <div class="dg"><div class="dbx"><h4>Caja (neto) y caja auxiliar IVA</h4>
+      <div class="r"><span>Cobrado neto</span><b>${fmt(CJ.cobradoNeto)}</b></div><div class="r"><span>Pagado neto</span><b>−${fmt(CJ.pagadoNeto + CJ.fijos)}</b></div>
+      <div class="r"><span>Caja operativa</span><b style="color:${CJ.operativa < 0 ? '#d93b30' : 'inherit'}">${fmtS(CJ.operativa)}</b></div>
+      <div class="r"><span>Caja IVA</span><b>${CJ.iva >= 0 ? fmt(CJ.iva) + ' a guardar' : fmt(-CJ.iva) + ' a favor'}</b></div>
+      <div class="r"><span>Disponible</span><b style="color:${CJ.disponible < 0 ? '#d93b30' : 'inherit'}">${fmtS(CJ.disponible)}</b></div></div>
+    <div class="dbx"><h4>F29 de ${nomMes(k)}</h4>
+      <div class="r"><span>Débito</span><b>${fmt(F2.deb)}</b></div><div class="r"><span>Crédito</span><b>${fmt(F2.cre)}</b></div>
+      <div class="r"><span>IVA a pagar</span><b>${fmt(F2.pagar)}</b></div><div class="r"><span>PPM</span><b>${fmt(F2.ppm)}</b></div>
+      <div class="r"><span>Total F29</span><b>${fmt(F2.total)}</b></div></div></div>
     <p style="font-size:7.8pt;color:#8A9BB0;margin-top:3mm">Cuentan los presupuestos Aprobados, Facturados o Pagados en el mes de su factura, sus costos, los gastos GENERAL y los gastos fijos activos. Caja e IVA según la planilla al ${fDMY(hoyISO())}. Confirma impuestos con tu contador.</p>
     ${pie()}`;
   };
@@ -1009,6 +1035,7 @@ function formObra(o, desdeNum) {
 }
 
 /* ----- Facturación y pagos ----- */
+const tasaPPM = () => { const v = parseFloat(String(((S.datos || {}).empresa || {})['Tasa PPM (%)'] || '').replace(',', '.')); return isFinite(v) ? v : 0.125; };
 function ivaMeses(n) {
   const D = S.datos, pMap = {}; D.presupuestos.forEach(p => pMap[p.num] = p);
   const meses = Array.from({ length: n }, (_, i) => sumMes(hoyYM(), i - n + 1)); let rem = 0;
@@ -1016,7 +1043,8 @@ function ivaMeses(n) {
     const deb = D.presupuestos.filter(p => p.fechaFactura && ym(p.fechaFactura) === k).reduce((s, p) => s + p.ivaVenta, 0);
     const cre = D.costos.filter(c => ym(c.fecha) === k && c.conFactura !== 'No' && (String(c.num).toUpperCase() === 'GENERAL' || (pMap[c.num] && ADJ.includes(pMap[c.num].estado)))).reduce((s, c) => s + c.iva, 0);
     const neto = deb - cre - rem, pagar = Math.max(0, neto); rem = Math.max(0, -neto);
-    return { k, deb, cre, pagar, rem, vence: sumMes(k, 1) + '-20' };
+    const ventas = D.presupuestos.filter(p => p.fechaFactura && ym(p.fechaFactura) === k).reduce((s, p) => s + p.ventaNeta, 0), ppm = Math.round(ventas * tasaPPM() / 100);
+    return { k, deb, cre, pagar, rem, ventas, ppm, total: pagar + ppm, vence: sumMes(k, 1) + '-20' };
   });
 }
 function vFacturacion() {
@@ -1032,7 +1060,7 @@ function vFacturacion() {
     <div class="card kpi" style="--c:${C_ING}"><div class="l">Por cobrar</div><div class="v">${fmt(tot(cobrar, 'saldo'))}</div><div class="n">${cobrar.filter(p => p.saldo > 0).length} trabajos con saldo</div></div>
     <div class="card kpi" style="--c:#d93b30"><div class="l">Vencido</div><div class="v" style="color:${tot(cobrar.filter(p => p.atraso), 'saldo') ? 'var(--bad)' : 'inherit'}">${fmt(tot(cobrar.filter(p => p.atraso), 'saldo'))}</div><div class="n">${cobrar.filter(p => p.atraso).length} facturas vencidas</div></div>
     <div class="card kpi" style="--c:${C_GAS}"><div class="l">Por pagar a proveedores</div><div class="v">${fmt(tot(porPagar, 'porPagar'))}</div><div class="n">${porPagar.length} documentos</div></div>
-    <div class="card kpi" style="--c:#22303F"><div class="l">IVA a pagar (${nomMes(ivaAct.k)})</div><div class="v">${fmt(ivaAct.pagar)}</div><div class="n">Vence el ${fDMY(ivaAct.vence)}</div></div>
+    <div class="card kpi" style="--c:#22303F"><div class="l">F29 a pagar (${nomMes(ivaAct.k)})</div><div class="v">${fmt(ivaAct.total)}</div><div class="n">Vence el ${fDMY(ivaAct.vence)}</div></div>
   </div>
   <div class="barra"><b style="font-size:15px">Facturas y cobros</b></div>
   <div class="tabla">
@@ -1045,8 +1073,8 @@ function vFacturacion() {
     <div class="card"><h3>Pagos pendientes a proveedores</h3><div class="sub">Toca "Pagado" cuando transfieras.</div>
       ${porPagar.length ? porPagar.map(c => `<div class="row"><span><b>${esc(c.proveedor)}</b> · ${esc(c.num)}${c.nDoc ? ' · F' + esc(c.nDoc) : ''}<div class="s" style="font-size:12px;color:var(--muted)">${fDMY(c.fecha)} · ${esc(String(c.descripcion).slice(0, 50))}${c.respaldo ? ` · <a href="${esc(c.respaldo)}" target="_blank" rel="noopener">ver factura</a>` : ''}</div></span><span style="display:flex;gap:10px;align-items:center"><b>${fmt(c.porPagar)}</b><button class="btn ghost sm" data-pagar="${c.fila}">Pagado</button></span></div>`).join('') : '<div class="empty">No debes nada a proveedores.</div>'}</div>
     <div class="card"><h3>IVA mes a mes</h3><div class="sub">Débito de tus facturas menos crédito de las compras con factura.</div>
-      <div class="row" style="font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase"><span>Mes</span><span>Débito · Crédito · A pagar</span></div>
-      ${iva.map(x => `<div class="row"><span style="text-transform:capitalize">${nomMes(x.k)}<div style="font-size:11.5px;color:var(--muted)">vence ${fDMY(x.vence)}${x.rem ? ' · remanente ' + fmt(x.rem) : ''}</div></span><span style="text-align:right">${fmt(x.deb)} · ${fmt(x.cre)}<br><b>${fmt(x.pagar)}</b></span></div>`).join('')}
+      <div class="row" style="font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase"><span>Mes</span><span>Débito · Crédito · F29 (IVA + PPM)</span></div>
+      ${iva.map(x => `<div class="row"><span style="text-transform:capitalize">${nomMes(x.k)}<div style="font-size:11.5px;color:var(--muted)">vence ${fDMY(x.vence)}${x.rem ? ' · remanente ' + fmt(x.rem) : ''} · PPM ${fmt(x.ppm)}</div></span><span style="text-align:right">${fmt(x.deb)} · ${fmt(x.cre)}<br><b>${fmt(x.total)}</b></span></div>`).join('')}
       <div class="nota">Referencial para el F29. Confírmalo con tu contador.</div></div>
   </div></div>`;
 }
