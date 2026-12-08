@@ -1145,13 +1145,13 @@ function formPersona(e) {
 /* ----- Inventario ----- */
 function stockDe(cod) { return L('movInv').filter(m => String(m.codigo) === String(cod)).reduce((s, m) => s + (m.tipo === 'Salida' ? -1 : 1) * (Number(m.cantidad) || 0), 0); }
 function vInventario() {
-  S.rapido = S.rapido || { on: false, tipo: 'Salida', cant: 1, obra: '' };
+  S.rapido = S.rapido || { on: true, tipo: 'Entrada', cant: 1, obra: '' };
   const q = (S.invQ || '').toLowerCase(), items = L('inventario').map(i => Object.assign({ stock: stockDe(i.codigo) }, i));
   const ver = items.filter(i => !q || String(i.codigo).toLowerCase().includes(q) || String(i.material).toLowerCase().includes(q) || String(i.categoria).toLowerCase().includes(q)).sort((a, b) => ((a.stock <= (Number(a.minimo) || 0)) ? 0 : 1) - ((b.stock <= (Number(b.minimo) || 0)) ? 0 : 1) || String(a.material).localeCompare(String(b.material)));
   const bajos = items.filter(i => Number(i.minimo) > 0 && i.stock <= Number(i.minimo)), valor = items.reduce((s, i) => s + Math.max(0, i.stock) * (Number(i.costo) || 0), 0);
   const movs = L('movInv').slice(-12).reverse();
   return `<div>
-  <div class="titulo"><div><div class="k">Recursos</div><h2>Inventario de bodega</h2><p>Escanea el código de barras que trae cada producto. Si no está en bodega, se abre su ficha para crearlo con ese mismo código. Etiquetas propias solo para lo que no trae código.</p></div>
+  <div class="titulo"><div><div class="k">Recursos</div><h2>Inventario de bodega</h2><p>Escanea el código de barras que trae cada producto: con «Entra a bodega» suma, con «Sale a obra» descuenta. Los productos nuevos se crean solos; tócalos para ponerles nombre.</p></div>
     <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn ghost" id="iEtiq">Etiquetas</button><button class="btn gold" id="iNuevo">+ Material</button></div></div>
   <div class="kpis" style="grid-template-columns:repeat(3,minmax(0,1fr))">
     <div class="card kpi" style="--c:${C_ING}"><div class="l">Materiales</div><div class="v">${items.length}</div><div class="n">en bodega</div></div>
@@ -1161,8 +1161,8 @@ function vInventario() {
   <div class="card" style="margin-bottom:14px;padding:14px 16px;border:2px solid ${S.rapido.on ? 'var(--acc2)' : 'transparent'}">
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
       <button class="sw ${S.rapido.on ? 'on' : ''}" id="rOn" aria-label="Modo escaneo rápido"></button><b style="font-size:14px">Modo escaneo rápido</b>
-      <span style="font-size:12.5px;color:var(--muted);flex:1;min-width:180px">${S.rapido.on ? 'Cada código que escanees se registra solo, sin abrir nada.' : 'Actívalo para registrar salidas o entradas con solo escanear.'}</span>
-      ${S.rapido.on ? `<select id="rTipo" style="border:1.5px solid var(--line);border-radius:10px;padding:8px">${['Salida', 'Entrada'].map(x => `<option ${x === S.rapido.tipo ? 'selected' : ''}>${x}</option>`).join('')}</select>
+      <span style="font-size:12.5px;color:var(--muted);flex:1;min-width:180px">${S.rapido.on ? (S.rapido.tipo === 'Entrada' ? 'Cada escaneo suma al stock. Si el producto es nuevo, se crea solo y después le pones nombre.' : 'Cada escaneo descuenta del stock y queda asignado a la obra.') : 'Apagado: al escanear se abre la ficha del producto.'}</span>
+      ${S.rapido.on ? `<span style="display:flex;gap:4px;background:var(--bg);border-radius:12px;padding:3px"><button class="btn sm ${S.rapido.tipo === 'Entrada' ? '' : 'ghost'}" id="rIn" style="${S.rapido.tipo === 'Entrada' ? 'background:var(--ok)' : 'border:0'}">+ Entra a bodega</button><button class="btn sm ${S.rapido.tipo === 'Salida' ? '' : 'ghost'}" id="rOut" style="${S.rapido.tipo === 'Salida' ? 'background:var(--warn)' : 'border:0'}">− Sale a obra</button></span>
       <input id="rCant" type="number" min="0" step="any" value="${S.rapido.cant}" title="Cantidad por escaneo" style="width:70px;border:1.5px solid var(--line);border-radius:10px;padding:8px">
       <select id="rObra" style="border:1.5px solid var(--line);border-radius:10px;padding:8px;max-width:220px">${['', 'GENERAL', ...L('obras').filter(o => !['Terminada', 'Pagada'].includes(o.estado)).map(o => o.presupuestoId || o.nombre)].map(x => `<option value="${esc(x)}" ${String(x) === String(S.rapido.obra) ? 'selected' : ''}>${x ? esc(x) : 'Obra…'}</option>`).join('')}</select>` : ''}
     </div></div>
@@ -1170,7 +1170,7 @@ function vInventario() {
     ${'BarcodeDetector' in window ? '<button class="btn" id="iCam">Cámara</button>' : ''}</div>
   <div class="g-main"><div class="tabla">
     <div class="it th"><span>Código</span><span>Material</span><span class="e">Estado</span><span style="text-align:right">Stock</span><span style="text-align:right">Mínimo</span></div>
-    ${ver.length ? ver.map(i => { const bajo = Number(i.minimo) > 0 && i.stock <= Number(i.minimo); return `<button class="it" data-inv="${esc(i.codigo)}"><span class="nn" style="font-size:11px">${esc(i.codigo)}</span><span><div class="t">${esc(i.material)}</div><div class="s">${esc(i.categoria || '')}${i.ubicacion ? ' · ' + esc(i.ubicacion) : ''}</div><span class="solo-m">${bajo ? '<span class="pill bad">Reponer</span>' : ''}</span></span><span class="e">${bajo ? '<span class="pill bad">Reponer</span>' : '<span class="pill ok">OK</span>'}</span><span class="m">${(+i.stock).toLocaleString('es-CL')} <small>${esc(i.unidad || '')}</small></span><span class="m hide-m"><small>${i.minimo || '—'}</small></span></button>`; }).join('') : `<div class="empty">${q ? 'No encontré "' + esc(S.invQ) + '". <button class="btn ghost sm" id="iCrearQ">Crear material con ese código</button>' : 'Agrega tu primer material.'}</div>`}
+    ${ver.length ? ver.map(i => { const bajo = Number(i.minimo) > 0 && i.stock <= Number(i.minimo); return `<button class="it" data-inv="${esc(i.codigo)}" style="${String(i.codigo) === S.ultimoScan ? 'background:var(--gold-soft)' : ''}"><span class="nn" style="font-size:${String(i.codigo).length > 8 ? 9.5 : 11}px;word-break:break-all;line-height:1.2">${esc(i.codigo)}</span><span><div class="t">${esc(i.material)}${/^Producto /.test(i.material) ? ' <span class="pill gold">ponle nombre</span>' : ''}</div><div class="s">${esc(i.categoria || '')}${i.ubicacion ? ' · ' + esc(i.ubicacion) : ''}</div><span class="solo-m">${bajo ? '<span class="pill bad">Reponer</span>' : ''}</span></span><span class="e">${bajo ? '<span class="pill bad">Reponer</span>' : '<span class="pill ok">OK</span>'}</span><span class="m">${(+i.stock).toLocaleString('es-CL')} <small>${esc(i.unidad || '')}</small></span><span class="m hide-m"><small>${i.minimo || '—'}</small></span></button>`; }).join('') : `<div class="empty">${q ? 'No encontré "' + esc(S.invQ) + '". <button class="btn ghost sm" id="iCrearQ">Crear material con ese código</button>' : 'Agrega tu primer material.'}</div>`}
   </div>
   <div class="card"><h3>Últimos movimientos</h3><div class="sub">Entradas y salidas de bodega.</div>${movs.map(m => `<div class="row"><span><span class="pill ${m.tipo === 'Salida' ? 'warn' : 'ok'}">${esc(m.tipo)}</span> ${esc(m.material || m.codigo)}<div style="font-size:12px;color:var(--muted)">${fDMY(m.fecha)}${m.obra ? ' · ' + esc(m.obra) : ''}${m.persona ? ' · ' + esc(m.persona) : ''}</div></span><b>${m.tipo === 'Salida' ? '−' : '+'}${m.cantidad}</b></div>`).join('') || '<div class="empty">Sin movimientos.</div>'}</div></div>
   </div>`;
@@ -1218,15 +1218,24 @@ async function escanearCamara() {
   while (vivo) { try { const r = await det.detect(v); if (r.length) { cerrar(); buscarCodigo(r[0].rawValue); return; } } catch (e) {} await new Promise(r => setTimeout(r, 250)); }
 }
 function pitido(ok) { try { const ac = new (window.AudioContext || window.webkitAudioContext)(), o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = ok ? 1250 : 330; o.connect(g); g.connect(ac.destination); g.gain.value = .12; o.start(); o.stop(ac.currentTime + (ok ? .12 : .35)); } catch (e) {} }
-async function movRapido(i) {
+let colaInv = Promise.resolve();
+function enCola(fn) { colaInv = colaInv.then(fn).catch(e => toast(e.message, true)); return colaInv; }
+function movRapido(i, nuevo) {
   const r = S.rapido, c = Number(r.cant) || 1, st = stockDe(i.codigo);
-  if (r.tipo === 'Salida' && c > st) { pitido(false); toast('Sin stock suficiente de ' + i.material + ' (quedan ' + st + ')', true); return; }
+  if (r.tipo === 'Salida' && c > st) { pitido(false); toast('Sin stock de ' + i.material + ' (quedan ' + st + ')', true); return; }
   pitido(true);
-  await guardarT('MovInventario', { fecha: hoyISO(), codigo: i.codigo, material: i.material, tipo: r.tipo, cantidad: c, obra: r.obra, persona: '' }, `${r.tipo} ${c} ${i.unidad || ''} · ${i.material} · quedan ${st + (r.tipo === 'Salida' ? -c : c)}`);
+  const mov = { fecha: hoyISO(), codigo: String(i.codigo), material: i.material, tipo: r.tipo, cantidad: c, obra: r.obra, persona: '' };
+  if (nuevo) S.datos.inventario.push(i); S.datos.movInv.push(mov); S.ultimoScan = String(i.codigo); render();
+  toast(`${r.tipo === 'Entrada' ? '+' : '−'}${c} ${i.material} · ahora ${st + (r.tipo === 'Salida' ? -c : c)}`);
+  enCola(async () => {
+    if (nuevo) S.datos = await api('guardarTabla', { tabla: 'Inventario', datos: i });
+    S.datos = await api('guardarTabla', { tabla: 'MovInventario', datos: mov });
+    if (S.vista === 'inventario' && !dlg.open) render();
+  });
 }
 function buscarCodigo(c) {
   c = String(c || '').trim(); const i = L('inventario').find(x => String(x.codigo).toUpperCase() === c.toUpperCase());
-  if (S.rapido && S.rapido.on && c) { const b = $('#iBus'); if (b) b.value = ''; if (i) { movRapido(i); return; } pitido(false); toast('Producto nuevo: completa su ficha y queda listo para escanear.'); formMaterial(null, c); return; }
+  if (S.rapido && S.rapido.on && c) { const b = $('#iBus'); if (b) b.value = ''; if (i) { movRapido(i); return; } if (S.rapido.tipo === 'Salida') { pitido(false); toast('El código ' + c + ' no está en bodega. Cambia a Entrada para agregarlo.', true); return; } movRapido({ codigo: c, material: 'Producto ' + c, categoria: '', unidad: 'und', minimo: 0, ubicacion: '', costo: 0 }, true); return; }
   if (i) { S.invQ = ''; render(); formMaterial(i); return; }
   if (/^[0-9A-Za-z.\-]{6,}$/.test(c) && !/\s/.test(c)) { S.invQ = ''; render(); toast('Código nuevo: completa la ficha del producto.'); formMaterial(null, c); return; }
   S.invQ = c; render();
@@ -1278,12 +1287,20 @@ async function clickModulos(t) {
   if (t.dataset.inv) { formMaterial(L('inventario').find(i => String(i.codigo) === t.dataset.inv)); return true; }
   if (t.id === 'iCam') { escanearCamara(); return true; }
   if (t.id === 'rOn') { S.rapido.on = !S.rapido.on; render(); return true; }
+  if (t.id === 'rIn' || t.id === 'rOut') { S.rapido.tipo = t.id === 'rIn' ? 'Entrada' : 'Salida'; render(); return true; }
   if (t.id === 'iEtiq') { const q = (S.invQ || '').toLowerCase(); const its = L('inventario').filter(i => !q || String(i.codigo).toLowerCase().includes(q) || String(i.material).toLowerCase().includes(q)); mostrarDoc('Etiquetas inventario VERTIKA', docEtiquetas(its)); return true; }
   if (t.dataset.ir) { S.vista = t.dataset.ir; render(); window.scrollTo(0, 0); return true; }
   if (t.id === 'iObras') { mostrarDoc('Estado de obras VERTIKA ' + fDMY(hoyISO()), docObras); return true; }
   return false;
 }
-document.addEventListener('keydown', e => { if (e.target.id === 'iBus' && e.key === 'Enter') { e.preventDefault(); buscarCodigo(e.target.value); } });
+document.addEventListener('keydown', e => { if (e.target.id === 'iBus' && (e.key === 'Enter' || e.key === 'Tab') && e.target.value.trim()) { e.preventDefault(); clearTimeout(window.__scanT); buscarCodigo(e.target.value); } });
+// Lectores que no envían Enter: si los caracteres llegan muy rápido y luego paran, se toma como escaneo
+document.addEventListener('input', e => {
+  if (e.target.id !== 'iBus') return; const now = Date.now(), el = e.target;
+  if (!window.__scanIni || now - (window.__scanUlt || 0) > 80) window.__scanIni = now; window.__scanUlt = now;
+  clearTimeout(window.__scanT);
+  window.__scanT = setTimeout(() => { const v = el.value.trim(); if (v.length >= 6 && window.__scanUlt - window.__scanIni < v.length * 35) buscarCodigo(v); }, 180);
+});
 document.addEventListener('change', e => {
   if (e.target.id === 'asF') { S.asisFecha = e.target.value; render(); }
   if (e.target.id === 'asM') { S.asisMes = e.target.value; render(); }
@@ -1590,7 +1607,7 @@ function demoApi(accion, d) {
     if (accion === 'guardarConfig') Object.assign(D.config, d);
     if (accion === 'guardarEmpresa') Object.assign(D.empresa, d);
     const TK = { Solicitudes: 'solicitudes', Obras: 'obras', Equipo: 'equipo', Asistencia: 'asistencia', Inventario: 'inventario', MovInventario: 'movInv' };
-    const upsert = (tabla, x) => { const arr = D[TK[tabla]]; let o = x._fila && arr.find(r => String(r._fila) === String(x._fila));
+    const upsert = (tabla, x) => { const arr = D[TK[tabla]]; if (arr.includes(x)) return; let o = x._fila && arr.find(r => String(r._fila) === String(x._fila));
       if (!o && tabla === 'Asistencia') o = arr.find(r => r.fecha === x.fecha && String(r.personaId) === String(x.personaId));
       if (o) Object.assign(o, x); else arr.push(Object.assign({ _fila: Date.now() + Math.random(), id: tabla === 'Solicitudes' ? 'OT-' + String(arr.length + 3).padStart(3, '0') : 'x' + Date.now(), creado: new Date().toLocaleString('es-CL') }, x)); };
     if (accion === 'guardarTabla') upsert(d.tabla, d.datos);
