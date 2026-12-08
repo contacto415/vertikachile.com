@@ -486,8 +486,9 @@ function render() {
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === S.vista));
   const v = $('#vista');
   if (!S.datos) { v.innerHTML = '<div class="empty">Cargando…</div>'; return; }
+  const bus = document.getElementById('iBus'), busVal = bus ? bus.value : '', busFoco = bus && document.activeElement === bus;
   v.innerHTML = { panel: vPanel, solicitudes: vSolicitudes, ppto: vPpto, obras: vObras, facturacion: vFacturacion, costos: vCostos, caja: vCaja, equipo: vEquipo, inventario: vInventario, informes: vInformes, ajustes: vAjustes, editor: vEditor }[S.vista]();
-  v.firstElementChild && v.firstElementChild.classList.add('up');
+  const nb = document.getElementById('iBus'); if (nb && busFoco) { nb.value = busVal; nb.focus(); } else if (v.firstElementChild && !nb) v.firstElementChild.classList.add('up');
   if (S.vista === 'editor') autoAltura();
   badges();
   if (S.vista === 'inventario' && !dlg.open) setTimeout(() => { const b = $('#iBus'); if (b && document.activeElement.tagName !== 'SELECT' && document.activeElement.tagName !== 'INPUT') b.focus(); }, 50);
@@ -978,10 +979,27 @@ function formSol(s) {
     const d = { _fila: s._fila, titulo: val('sTit'), lugar: val('sLug'), quien: val('sQuien'), contacto: val('sCont'), plazo: val('sPlazo'), prioridad: val('sPri'), canal: val('sCanal'), oc: val('sOC') || '—', detalle: val('sDet') };
     if (nuevo) d.etapa = 'Nueva';
     if (!d.titulo) { toast('Escribe qué se necesita.', true); return false; }
+    if (nuevo && !S.demo) return crearConAviso(d);
     return guardarT('Solicitudes', d, nuevo ? 'Solicitud creada' : 'Solicitud guardada');
   }, nuevo ? null : () => cargar('borrarTabla', { tabla: 'Solicitudes', fila: s._fila }, 'Solicitud eliminada'));
   S.solActual = s;
   const u = $('#sUsar'); if (u) u.onclick = () => { const m = val('sMsg'); if (!m) return; $('#sDet').value = m; if (!val('sTit')) $('#sTit').value = m.split(/\n|\.|,/)[0].slice(0, 70); };
+}
+// Las solicitudes nuevas se crean a través de la app de avisos (misma clave) para que llegue la notificación a los supervisores
+const AVISOS_API = 'https://script.google.com/macros/s/AKfycbyewr2lvlF4QwB-dmMJOC0qxb8cYi7WwPLLNLM9zHATUKCGwuDPq1_76FGtkOFxMzqA-A/exec';
+async function crearConAviso(d) {
+  try {
+    const r = await (await fetch(AVISOS_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ accion: 'nuevo', clave: lsGet('vkf_clave'), titulo: d.titulo, lugar: d.lugar, quien: d.quien, plazo: d.plazo, detalle: d.detalle, contacto: d.contacto, oc: d.oc }) })).json();
+    if (!r.ok) throw new Error(r.error || 'sin respuesta');
+    S.datos = await api('datos');
+    const s = L('solicitudes').find(x => String(x.id) === String(r.id));
+    if (s) await guardarT('Solicitudes', { _fila: s._fila, etapa: 'Nueva', prioridad: d.prioridad, canal: d.canal }, 'Solicitud ' + r.id + ' creada · se avisó a los supervisores');
+    else { render(); toast('Solicitud ' + r.id + ' creada · se avisó a los supervisores'); }
+    return true;
+  } catch (e) {
+    toast('No pude avisar a los supervisores (' + e.message + '). La guardo igual sin aviso.', true);
+    return guardarT('Solicitudes', d, 'Solicitud creada (sin aviso)');
+  }
 }
 function presupuestarSol(s) {
   dlg.close(); abrirEditor();
