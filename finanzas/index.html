@@ -269,6 +269,52 @@ table.dt tr{break-inside:avoid}
 }
 
 
+/* ===== estilo panel VERTIKA (banda alta + tarjetas flotantes) ===== */
+:root{--franja:linear-gradient(90deg,#22303F,#3D5A80 45%,#F1B434);--line:#DCE3EB;--sombra:0 12px 32px rgba(34,48,63,.10)}
+header{position:relative;z-index:0;overflow:visible;padding-bottom:76px}
+header:before{display:none}
+header:after{height:8px;background:var(--franja)}
+.hd{padding:18px 20px 6px}
+.hd .marca svg{overflow:visible}
+.hero{position:relative;max-width:1240px;margin:0 auto;padding:14px 20px 18px}
+.hero h1{margin:0;font-size:clamp(30px,4.4vw,44px);line-height:1.05;font-weight:700;letter-spacing:-.01em}
+.hero p{margin:4px 0 0;color:#C9D3E0;font-size:15px}
+nav{padding:0;margin:0 auto;max-width:1240px}
+.navw{position:relative;max-width:1240px;margin:0 auto;padding:0 20px}
+nav{background:#2C3D51;border-radius:14px;padding:4px;gap:2px}
+nav button{background:none;min-height:40px;border-radius:10px;padding:8px 13px}
+nav button:hover{color:#fff}
+nav button.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+nav .bd{top:2px;right:2px}
+main{position:relative;z-index:1;margin-top:-56px;padding-top:0}
+.card,.tabla{border:1px solid var(--line);box-shadow:0 1px 3px rgba(34,48,63,.04)}
+.kpi{border:1px solid var(--line);box-shadow:var(--sombra)}
+.kpi:before{display:none}
+.kpi .v{color:var(--c,var(--ink))}
+.kpi .v span[style*="inherit"]{color:inherit}
+#vista>.titulo:first-child,#vista>:first-child>.titulo:first-child,#vista>.empty:first-child{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px 20px;box-shadow:var(--sombra)}
+#vista>.titulo:first-child .mes,#vista>:first-child>.titulo:first-child .mes{background:var(--bg);box-shadow:none}
+#vista>:first-child>.titulo:first-child .mes button,#vista>.titulo:first-child .mes button{background:#fff}
+.titulo h2{font-weight:700}
+.chip{min-height:40px}
+.btn{min-height:44px}.btn.sm{min-height:36px}
+dialog{border-radius:20px}
+.dh:after,#acceso:after{background:var(--franja)}
+#acceso:after{height:8px}
+.docbar{border-bottom:0;box-shadow:inset 0 -3px 0 #F1B434}
+#toast{border-bottom:0;box-shadow:0 10px 30px rgba(0,0,0,.25),inset 0 -3px 0 var(--acc2)}
+#toast.mal{box-shadow:0 10px 30px rgba(0,0,0,.25),inset 0 -3px 0 var(--bad)}
+@media(max-width:760px){
+  header{padding-bottom:64px}
+  .hd{padding:14px 16px 4px}
+  .hero{padding:10px 16px 14px}.hero p{font-size:13.5px}
+  .navw{padding:0 12px}
+  nav{padding:3px}
+  main{margin-top:-48px}
+  #vista>.titulo:first-child,#vista>:first-child>.titulo:first-child{padding:16px}
+}
+
+
 @media(max-width:1020px){
   .ed{grid-template-columns:minmax(0,1fr)}
   .ed .lado{position:static}
@@ -348,7 +394,8 @@ table.dt tr{break-inside:avoid}
       <div class="sp"></div>
       <button class="ib" id="bRef" title="Actualizar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button>
     </div>
-  <nav id="nav"><button data-v="panel" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Inicio</span><i class="bd" data-bd="panel"></i></button><button data-v="solicitudes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Solicitudes</span><i class="bd" data-bd="solicitudes"></i></button><button data-v="ppto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg><span>Presupuestos</span><i class="bd" data-bd="ppto"></i></button><button data-v="obras"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V9l7-5 7 5v12"/><path d="M9 21v-6h6v6"/></svg><span>Obras</span><i class="bd" data-bd="obras"></i></button><button data-v="facturacion"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h5M14 17h2"/></svg><span>Facturación</span><i class="bd" data-bd="facturacion"></i></button><button data-v="costos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/></svg><span>Costos</span><i class="bd" data-bd="costos"></i></button><button data-v="caja"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="14" rx="2"/><path d="M16 13h.01M2 10h20M6 6V4h12v2"/></svg><span>Caja chica</span><i class="bd" data-bd="caja"></i></button><button data-v="equipo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M16 4a3.5 3.5 0 0 1 0 7M22 21c0-3-1.5-5-4-5.6"/></svg><span>Equipo</span><i class="bd" data-bd="equipo"></i></button><button data-v="inventario"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg><span>Inventario</span><i class="bd" data-bd="inventario"></i></button><button data-v="informes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg><span>Informes</span><i class="bd" data-bd="informes"></i></button><button data-v="ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 1v3M12 20v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M1 12h3M20 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg><span>Ajustes</span><i class="bd" data-bd="ajustes"></i></button></nav>
+  <div class="hero"><h1>Finanzas</h1><p>Resultado, caja, IVA, presupuestos y obras de Vertika Soluciones SpA</p></div>
+  <div class="navw"><nav id="nav"><button data-v="panel" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Inicio</span><i class="bd" data-bd="panel"></i></button><button data-v="solicitudes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Solicitudes</span><i class="bd" data-bd="solicitudes"></i></button><button data-v="ppto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg><span>Presupuestos</span><i class="bd" data-bd="ppto"></i></button><button data-v="obras"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V9l7-5 7 5v12"/><path d="M9 21v-6h6v6"/></svg><span>Obras</span><i class="bd" data-bd="obras"></i></button><button data-v="facturacion"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h5M14 17h2"/></svg><span>Facturación</span><i class="bd" data-bd="facturacion"></i></button><button data-v="costos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/></svg><span>Costos</span><i class="bd" data-bd="costos"></i></button><button data-v="caja"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="14" rx="2"/><path d="M16 13h.01M2 10h20M6 6V4h12v2"/></svg><span>Caja chica</span><i class="bd" data-bd="caja"></i></button><button data-v="equipo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M16 4a3.5 3.5 0 0 1 0 7M22 21c0-3-1.5-5-4-5.6"/></svg><span>Equipo</span><i class="bd" data-bd="equipo"></i></button><button data-v="inventario"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg><span>Inventario</span><i class="bd" data-bd="inventario"></i></button><button data-v="informes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg><span>Informes</span><i class="bd" data-bd="informes"></i></button><button data-v="ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 1v3M12 20v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M1 12h3M20 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg><span>Ajustes</span><i class="bd" data-bd="ajustes"></i></button></nav></div>
   </header>
   <main id="vista"></main>
 </div>
@@ -1029,6 +1076,8 @@ function vObras() {
       <div class="row"><span>Costo real${c.terreno ? ' (incl. ' + fmt(c.terreno) + ' de terreno)' : ''}</span><b>${fmt(c.total)}</b></div>
       <div class="row"><span>Margen real</span><b style="color:${mr < 0 ? 'var(--bad)' : 'var(--ok)'}">${fmtS(mr)} · ${pct(venta ? mr / venta : 0)}</b></div>
       ${p ? `<div class="row"><span>Por cobrar</span><b>${fmt(p.porCobrar)}</b></div>` : ''}
+      ${(() => { const fac = o.facturaN || (p && p.nFactura) || '', d = [['OC', o.oc], ['HES', o.hes], ['Factura', fac]];
+        return `<div style="display:flex;gap:6px;flex-wrap:wrap">${d.map(([k, v]) => String(v || '').trim() ? `<span class="pill acc">${k} ${esc(v)}</span>` : `<span class="pill mute">Sin ${k}</span>`).join('')}</div>`; })()}
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-obra="${o._fila}">Editar / avance</button>${p ? `<button class="btn ghost sm" data-infobra="${esc(p.num)}">Informe</button>` : ''}</div></div>`; }).join('')}</div>` : '<div class="card empty">No hay obras en este filtro.</div>'}
   </div>`;
 }
@@ -1043,14 +1092,18 @@ function formObra(o, desdeNum) {
     <div class="g2"><div class="f"><label>Supervisor(es)</label><input id="oSup" list="dlSup" value="${esc(o.supervisores)}" placeholder="Separados por coma"></div><div class="f"><label>Estado</label><select id="oEst">${ESTADOS_OBRA.map(x => `<option ${x === o.estado ? 'selected' : ''}>${x}</option>`).join('')}</select></div></div>
     <div class="g2"><div class="f"><label>Inicio</label><input id="oIni" type="date" value="${esc(o.inicio)}"></div><div class="f"><label>Término comprometido</label><input id="oTer" type="date" value="${esc(o.termino)}"></div></div>
     <div class="f"><label>Avance: <b id="oAvL">${Number(o.avance) || 0}%</b></label><input id="oAv" type="range" min="0" max="100" step="5" value="${Number(o.avance) || 0}" style="padding:0;background:none"></div>
-    <div class="f"><label>Nota de avance</label><input id="oNota" value="${esc(o.notaAvance)}" placeholder="Ej. Falta pintura y aseo final"></div>`;
+    <div class="f"><label>Nota de avance</label><input id="oNota" value="${esc(o.notaAvance)}" placeholder="Ej. Falta pintura y aseo final"></div>
+    <div class="g2"><div class="f"><label>N.º OC (orden de compra)</label><input id="oOC" inputmode="numeric" value="${esc(o.oc || '')}" placeholder="Ej. 4500772889"></div><div class="f"><label>N.º HES</label><input id="oHES" inputmode="numeric" value="${esc(o.hes || '')}" placeholder="Hoja de entrada de servicio"></div></div>
+    <div class="g2"><div class="f"><label>N.º factura</label><input id="oFacN" inputmode="numeric" value="${esc(o.facturaN || (pptoNum(o.presupuestoId) || {}).nFactura || '')}"></div><div class="f"><label>Fecha factura</label><input id="oFacF" type="date" value="${esc(o.facturaFecha || (pptoNum(o.presupuestoId) || {}).fechaFactura || '')}"></div></div>`;
   abrir(nuevo ? 'Nueva obra' : 'Obra', nuevo ? 'Queda visible para los supervisores en /app' : esc(o.nombre), cuerpo, () => {
     const p = pptoNum(val('oPpto')), part = p ? ((S.datos.partidas || {})[p.num] || []) : [];
     const cd = part.filter(r => r.tipo === 'P').reduce((s, r) => s + r.cantidad * r.pu, 0);
-    const d = { _fila: o._fila, nombre: val('oNom'), presupuestoId: val('oPpto'), supervisores: val('oSup'), estado: val('oEst'), inicio: val('oIni'), termino: val('oTer'), avance: Number(val('oAv')) || 0, notaAvance: val('oNota') };
+    const d = { _fila: o._fila, nombre: val('oNom'), presupuestoId: val('oPpto'), supervisores: val('oSup'), estado: val('oEst'), inicio: val('oIni'), termino: val('oTer'), avance: Number(val('oAv')) || 0, notaAvance: val('oNota'), oc: val('oOC'), hes: val('oHES'), facturaN: val('oFacN'), facturaFecha: val('oFacF') };
     if (p) Object.assign(d, { contrato: p.ventaNeta, costoPpto: Math.round(cd || p.costoNeto || 0) });
     if (!d.nombre) { toast('Ponle nombre a la obra.', true); return false; }
-    return guardarT('Obras', d, nuevo ? 'Obra creada' : 'Obra guardada');
+    const syncFac = p && d.facturaN && (String(d.facturaN) !== String(p.nFactura || '') || (d.facturaFecha || '') !== (p.fechaFactura || ''));
+    if (!syncFac) return guardarT('Obras', d, nuevo ? 'Obra creada' : 'Obra guardada');
+    return guardarT('Obras', d).then(ok => ok && cargar('editarPresupuesto', { num: p.num, nFactura: d.facturaN, fechaFactura: d.facturaFecha || p.fechaFactura || hoyISO(), estado: p.estado === 'Aprobado' ? 'Facturado' : p.estado }, 'Obra y factura guardadas'));
   }, nuevo ? null : () => cargar('borrarTabla', { tabla: 'Obras', fila: o._fila }, 'Obra eliminada'));
   $('#oAv').oninput = () => $('#oAvL').textContent = val('oAv') + '%';
   $('#oPpto').onchange = () => { const p = pptoNum(val('oPpto')); if (p && !val('oNom')) $('#oNom').value = String(p.descripcion).slice(0, 80); };
