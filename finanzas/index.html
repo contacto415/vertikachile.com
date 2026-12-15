@@ -906,7 +906,7 @@ function vInformes() {
       <select id="iTrabajo">${D.presupuestos.slice().sort((a, b) => String(b.num).localeCompare(String(a.num))).map(p => `<option value="${esc(p.num)}">${esc(p.num)} · ${esc(String(p.descripcion).slice(0, 48))}</option>`).join('')}</select>
       <button class="btn" id="iObra" ${D.presupuestos.length ? '' : 'disabled'}>Generar informe</button></div>
     <div class="card">${ic('<path d="M3 21h18M5 21V9l7-5 7 5v12"/>')}<h3>Estado de obras</h3><p>Todas las obras activas: supervisor, avance, plazo, venta, costo real y margen.</p><button class="btn" id="iObras">Generar informe</button></div>
-    <div class="card">${ic('<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>')}<h3>Informe de ejecución</h3><p>Para enviar al cliente: N.º de OC y HES, trabajos ejecutados, avance, observaciones y fotos. Sin montos.</p>
+    <div class="card">${ic('<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>')}<h3>Informe de ejecución</h3><p>Para enviar al solicitante: N.º de OC, trabajos ejecutados, avance, observaciones y fotos. Sin montos.</p>
       <select id="iEjObra">${L('obras').slice().reverse().map(o => `<option value="${esc(o._fila)}">${o.presupuestoId ? esc(o.presupuestoId) + ' · ' : ''}${esc(String(o.nombre).slice(0, 40))}${o.oc ? ' · OC ' + esc(o.oc) : ''}</option>`).join('') || '<option value="">Aún no hay obras</option>'}</select>
       <button class="btn" id="iEjec" ${L('obras').length ? '' : 'disabled'}>Preparar informe</button></div>
   </div></div>`;
@@ -988,15 +988,14 @@ function formEjecucion(o) {
   const ej = S.ej[k] = S.ej[k] || { para: (p && p.solicita) || '', area: '', fecha: hoyISO(), trabajos: '', obs: o.notaAvance || '', fotos: [] };
   S.ejAct = ej;
   const cuerpo = `${o.oc ? '' : '<div class="aviso">Esta obra aún no tiene N.º de OC. Puedes agregarlo en Obras → Editar / avance, o generar el informe igual.</div>'}
-    <div class="g2"><div class="f"><label>Dirigido a</label><input id="ejPara" value="${esc(ej.para)}" placeholder="Quien solicitó el trabajo"></div><div class="f"><label>Cargo o área</label><input id="ejArea" value="${esc(ej.area)}" placeholder="Ej. Mantenimiento"></div></div>
-    <div class="g2"><div class="f"><label>N.º OC</label><input id="ejOC" value="${esc(o.oc || '')}"></div><div class="f"><label>N.º HES</label><input id="ejHES" value="${esc(o.hes || '')}"></div></div>
-    <div class="f"><label>Fecha del informe</label><input id="ejFecha" type="date" value="${esc(ej.fecha)}"></div>
+    <div class="g2"><div class="f"><label>Solicitante</label><input id="ejPara" value="${esc(ej.para)}" placeholder="Quien solicitó el trabajo"></div><div class="f"><label>Cargo o área</label><input id="ejArea" value="${esc(ej.area)}" placeholder="Ej. Mantenimiento"></div></div>
+    <div class="g2"><div class="f"><label>N.º OC</label><input id="ejOC" value="${esc(o.oc || '')}"></div><div class="f"><label>Fecha del informe</label><input id="ejFecha" type="date" value="${esc(ej.fecha)}"></div></div>
     <div class="f"><label>Trabajos ejecutados</label><textarea id="ejTrab" placeholder="Un trabajo por línea. Si lo dejas vacío, se usan las partidas del presupuesto.">${esc(ej.trabajos)}</textarea></div>
     <div class="f"><label>Observaciones o pendientes</label><textarea id="ejObs" placeholder="Ej. Se entrega sin observaciones">${esc(ej.obs)}</textarea></div>
     <div class="f"><label>Fotos</label><input id="ejFile" type="file" accept="image/*" multiple><div id="ejFotos"></div></div>`;
   abrir('Informe de ejecución', esc(o.nombre), cuerpo, () => {
-    Object.assign(ej, { para: val('ejPara'), area: val('ejArea'), fecha: val('ejFecha') || hoyISO(), trabajos: $('#ejTrab').value.trim(), obs: $('#ejObs').value.trim(), oc: val('ejOC'), hes: val('ejHES') });
-    if (!S.demo && (ej.oc !== String(o.oc || '') || ej.hes !== String(o.hes || ''))) guardarT('Obras', { _fila: o._fila, oc: ej.oc, hes: ej.hes }, 'OC y HES guardados en la obra');
+    Object.assign(ej, { para: val('ejPara'), area: val('ejArea'), fecha: val('ejFecha') || hoyISO(), trabajos: $('#ejTrab').value.trim(), obs: $('#ejObs').value.trim(), oc: val('ejOC') });
+    if (!S.demo && ej.oc !== String(o.oc || '')) guardarT('Obras', { _fila: o._fila, oc: ej.oc }, 'OC guardada en la obra');
     const ref = ej.oc ? 'OC ' + ej.oc : 'Ppto ' + (o.presupuestoId || '');
     setTimeout(() => mostrarDoc('Informe de ejecucion VERTIKA ' + ref.replace(/[^\w .-]/g, ''), op => docEjecucion(o, ej, op), [{ k: 'partidas', l: 'Detalle de partidas', v: !ej.trabajos }, { k: 'fotos', l: 'Fotos', v: true }]), 0);
     return true;
@@ -1014,8 +1013,8 @@ function docEjecucion(o, ej, op) {
   const lineas = ej.trabajos ? ej.trabajos.split(/\n+/).map(x => x.trim()).filter(Boolean) : [];
   const r = (l, v) => v ? `<div class="r"><span>${l}</span><b>${esc(v)}</b></div>` : '';
   return `${encabezado('INFORME DE EJECUCIÓN', ej.oc ? 'OC N.º ' + esc(ej.oc) : 'Presupuesto N.º ' + esc(o.presupuestoId || '—'), 'Fecha ' + fDMY(ej.fecha))}
-  <div class="dg"><div class="dbx"><h4>Cliente</h4>${r('Cliente', (p && p.cliente) || 'Clínica RedSalud Santiago')}${r('Atención', ej.para)}${r('Cargo / área', ej.area)}</div>
-    <div class="dbx"><h4>Referencias</h4>${r('N.º OC', ej.oc)}${r('N.º HES', ej.hes)}${r('Presupuesto', o.presupuestoId)}${r('Factura', fac)}</div></div>
+  <div class="dg"><div class="dbx"><h4>Cliente</h4>${r('Cliente', (p && p.cliente) || 'Clínica RedSalud Santiago')}${r('Solicitante', ej.para)}${r('Cargo / área', ej.area)}</div>
+    <div class="dbx"><h4>Referencias</h4>${r('N.º OC', ej.oc)}${r('Presupuesto', o.presupuestoId)}</div></div>
   <div class="dbx"><h4>Trabajo</h4><p style="margin:0 0 2mm;font-weight:600">${esc(o.nombre)}</p>
     <div class="r"><span>Estado</span><b>${esc(o.estado || '—')} · avance ${av}%</b></div>
     <div class="r"><span>Ejecución</span><b>${fDMY(o.inicio)} al ${fDMY(o.termino)}</b></div>${r('Supervisor', o.supervisores)}
