@@ -257,6 +257,14 @@ table.dt tr{break-inside:avoid}
 .kp span{display:block;font-size:7.5pt;color:#8A9BB0}
 .kp b{font-size:13pt}
 .dfoot{margin-top:6mm;padding-top:2.5mm;border-top:2px solid #F1B434;display:flex;justify-content:space-between;gap:6mm;font-size:7.5pt;color:#8A9BB0;break-inside:avoid}.dfoot span:last-child{text-align:right}
+.fotos{display:grid;grid-template-columns:1fr 1fr;gap:4mm}
+.fotos figure{margin:0;border:1px solid #E3E8EF;border-radius:3mm;overflow:hidden;break-inside:avoid;background:#F3F5F8}
+.fotos img{display:block;width:100%;height:62mm;object-fit:cover}
+.fotos figcaption{padding:1.8mm 2.5mm;font-size:8.2pt;color:#475569;background:#fff}
+.fotos figcaption b{color:#3D5A80;margin-right:1.5mm}
+.ejf{display:grid;grid-template-columns:72px minmax(0,1fr) 34px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.ejf img{width:72px;height:54px;object-fit:cover;border-radius:8px}
+.ejf input{width:100%;border:1.5px solid transparent;background:var(--bg);border-radius:10px;padding:9px 11px;font-size:14px}
 .firma{margin-top:12mm;break-inside:avoid;display:grid;grid-template-columns:1fr 1fr;gap:16mm;font-size:8.5pt;text-align:center;color:#475569}
 .firma div{border-top:1px solid #22303F;padding-top:2mm}
 @media print{
@@ -898,6 +906,9 @@ function vInformes() {
       <select id="iTrabajo">${D.presupuestos.slice().sort((a, b) => String(b.num).localeCompare(String(a.num))).map(p => `<option value="${esc(p.num)}">${esc(p.num)} · ${esc(String(p.descripcion).slice(0, 48))}</option>`).join('')}</select>
       <button class="btn" id="iObra" ${D.presupuestos.length ? '' : 'disabled'}>Generar informe</button></div>
     <div class="card">${ic('<path d="M3 21h18M5 21V9l7-5 7 5v12"/>')}<h3>Estado de obras</h3><p>Todas las obras activas: supervisor, avance, plazo, venta, costo real y margen.</p><button class="btn" id="iObras">Generar informe</button></div>
+    <div class="card">${ic('<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>')}<h3>Informe de ejecución</h3><p>Para enviar al cliente: N.º de OC y HES, trabajos ejecutados, avance, observaciones y fotos. Sin montos.</p>
+      <select id="iEjObra">${L('obras').slice().reverse().map(o => `<option value="${esc(o._fila)}">${o.presupuestoId ? esc(o.presupuestoId) + ' · ' : ''}${esc(String(o.nombre).slice(0, 40))}${o.oc ? ' · OC ' + esc(o.oc) : ''}</option>`).join('') || '<option value="">Aún no hay obras</option>'}</select>
+      <button class="btn" id="iEjec" ${L('obras').length ? '' : 'disabled'}>Preparar informe</button></div>
   </div></div>`;
 }
 function docMensual(k) {
@@ -961,6 +972,61 @@ function docObra(num) {
   <div class="dsec"><h3>Costos registrados (${cs.length})</h3>${cs.length ? `<table class="dt"><thead><tr><th style="width:19mm">Fecha</th><th>Proveedor y detalle</th><th class="r">Neto</th><th class="r">Total</th><th class="r">Por pagar</th></tr></thead><tbody>
     ${cs.map(c => `<tr><td style="white-space:nowrap">${fDMY(c.fecha)}</td><td><b>${esc(c.proveedor)}</b> · ${esc(c.descripcion)}</td><td class="r">${fmt(c.neto)}</td><td class="r">${fmt(c.total)}</td><td class="r">${fmt(c.porPagar)}</td></tr>`).join('')}
     <tr class="tot"><td colspan="2">Total</td><td class="r">${fmt(real)}</td><td class="r">${fmt(cs.reduce((s, c) => s + c.total, 0))}</td><td class="r">${fmt(pag)}</td></tr></tbody></table>` : '<p>Aún no hay costos registrados para este trabajo.</p>'}</div>
+  ${pie()}`;
+}
+
+/* ----- Informe de ejecución (para el cliente, sin montos) ----- */
+S.ej = {};
+function pintarFotosEj() {
+  const ej = S.ejAct, box = $('#ejFotos'); if (!ej || !box) return;
+  box.innerHTML = ej.fotos.length ? ej.fotos.map((f, i) => `<div class="ejf"><img src="${f.src}" alt=""><input data-ejcap="${i}" value="${esc(f.cap)}" placeholder="Descripción de la foto ${i + 1}"><button type="button" class="xx" data-ejdel="${i}" aria-label="Quitar foto">×</button></div>`).join('')
+    : '<div class="ay" style="padding:6px 3px">Aún no hay fotos. Puedes elegir varias a la vez.</div>';
+  box.querySelectorAll('[data-ejcap]').forEach(el => el.oninput = () => { ej.fotos[+el.dataset.ejcap].cap = el.value; });
+}
+function formEjecucion(o) {
+  const p = pptoNum(o.presupuestoId), k = String(o.id || o._fila);
+  const ej = S.ej[k] = S.ej[k] || { para: (p && p.solicita) || '', area: '', fecha: hoyISO(), trabajos: '', obs: o.notaAvance || '', fotos: [] };
+  S.ejAct = ej;
+  const cuerpo = `${o.oc ? '' : '<div class="aviso">Esta obra aún no tiene N.º de OC. Puedes agregarlo en Obras → Editar / avance, o generar el informe igual.</div>'}
+    <div class="g2"><div class="f"><label>Dirigido a</label><input id="ejPara" value="${esc(ej.para)}" placeholder="Quien solicitó el trabajo"></div><div class="f"><label>Cargo o área</label><input id="ejArea" value="${esc(ej.area)}" placeholder="Ej. Mantenimiento"></div></div>
+    <div class="g2"><div class="f"><label>N.º OC</label><input id="ejOC" value="${esc(o.oc || '')}"></div><div class="f"><label>N.º HES</label><input id="ejHES" value="${esc(o.hes || '')}"></div></div>
+    <div class="f"><label>Fecha del informe</label><input id="ejFecha" type="date" value="${esc(ej.fecha)}"></div>
+    <div class="f"><label>Trabajos ejecutados</label><textarea id="ejTrab" placeholder="Un trabajo por línea. Si lo dejas vacío, se usan las partidas del presupuesto.">${esc(ej.trabajos)}</textarea></div>
+    <div class="f"><label>Observaciones o pendientes</label><textarea id="ejObs" placeholder="Ej. Se entrega sin observaciones">${esc(ej.obs)}</textarea></div>
+    <div class="f"><label>Fotos</label><input id="ejFile" type="file" accept="image/*" multiple><div id="ejFotos"></div></div>`;
+  abrir('Informe de ejecución', esc(o.nombre), cuerpo, () => {
+    Object.assign(ej, { para: val('ejPara'), area: val('ejArea'), fecha: val('ejFecha') || hoyISO(), trabajos: $('#ejTrab').value.trim(), obs: $('#ejObs').value.trim(), oc: val('ejOC'), hes: val('ejHES') });
+    if (!S.demo && (ej.oc !== String(o.oc || '') || ej.hes !== String(o.hes || ''))) guardarT('Obras', { _fila: o._fila, oc: ej.oc, hes: ej.hes }, 'OC y HES guardados en la obra');
+    const ref = ej.oc ? 'OC ' + ej.oc : 'Ppto ' + (o.presupuestoId || '');
+    setTimeout(() => mostrarDoc('Informe de ejecucion VERTIKA ' + ref.replace(/[^\w .-]/g, ''), op => docEjecucion(o, ej, op), [{ k: 'partidas', l: 'Detalle de partidas', v: !ej.trabajos }, { k: 'fotos', l: 'Fotos', v: true }]), 0);
+    return true;
+  });
+  const ok = $('#dOk'); ok.textContent = 'Generar informe';
+  pintarFotosEj();
+  $('#ejFile').onchange = async e => {
+    const fs = [...e.target.files]; e.target.value = '';
+    for (const f of fs) { if (!f.type.startsWith('image/')) continue; try { ej.fotos.push({ src: await comprimir(f), cap: '' }); pintarFotosEj(); } catch (err) { toast(err.message, true); } }
+  };
+}
+function docEjecucion(o, ej, op) {
+  const p = pptoNum(o.presupuestoId), part = p ? ((S.datos.partidas || {})[p.num] || []) : [], nums = numerar(part);
+  const av = Math.max(0, Math.min(100, Number(o.avance) || 0)), fac = o.facturaN || (p && p.nFactura) || '';
+  const lineas = ej.trabajos ? ej.trabajos.split(/\n+/).map(x => x.trim()).filter(Boolean) : [];
+  const r = (l, v) => v ? `<div class="r"><span>${l}</span><b>${esc(v)}</b></div>` : '';
+  return `${encabezado('INFORME DE EJECUCIÓN', ej.oc ? 'OC N.º ' + esc(ej.oc) : 'Presupuesto N.º ' + esc(o.presupuestoId || '—'), 'Fecha ' + fDMY(ej.fecha))}
+  <div class="dg"><div class="dbx"><h4>Cliente</h4>${r('Cliente', (p && p.cliente) || 'Clínica RedSalud Santiago')}${r('Atención', ej.para)}${r('Cargo / área', ej.area)}</div>
+    <div class="dbx"><h4>Referencias</h4>${r('N.º OC', ej.oc)}${r('N.º HES', ej.hes)}${r('Presupuesto', o.presupuestoId)}${r('Factura', fac)}</div></div>
+  <div class="dbx"><h4>Trabajo</h4><p style="margin:0 0 2mm;font-weight:600">${esc(o.nombre)}</p>
+    <div class="r"><span>Estado</span><b>${esc(o.estado || '—')} · avance ${av}%</b></div>
+    <div class="r"><span>Ejecución</span><b>${fDMY(o.inicio)} al ${fDMY(o.termino)}</b></div>${r('Supervisor', o.supervisores)}
+    <div style="height:2.2mm;background:#E3E8EF;border-radius:2mm;overflow:hidden;margin-top:2mm"><div style="height:100%;width:${av}%;background:#3D5A80"></div></div></div>
+  ${lineas.length ? `<div class="dsec"><h3>Trabajos ejecutados</h3><ul style="margin:0;padding-left:5mm">${lineas.map(x => `<li style="margin-bottom:1mm">${esc(x)}</li>`).join('')}</ul></div>` : ''}
+  ${op.partidas && part.length ? `<div class="dsec"><h3>${lineas.length ? 'Detalle de partidas' : 'Trabajos ejecutados'}</h3><table class="dt"><thead><tr><th style="width:12mm">Ítem</th><th>Descripción</th><th class="c" style="width:14mm">Un.</th><th class="r" style="width:18mm">Cant.</th></tr></thead><tbody>
+    ${part.map((x, i) => x.tipo === 'T' ? `<tr class="t"><td>${nums[i]}</td><td colspan="3">${esc(x.descripcion)}</td></tr>` : `<tr><td>${nums[i]}</td><td>${esc(x.descripcion)}</td><td class="c">${esc(x.unidad)}</td><td class="r">${(+x.cantidad || 0).toLocaleString('es-CL')}</td></tr>`).join('')}</tbody></table></div>` : ''}
+  ${!lineas.length && !(op.partidas && part.length) && p ? `<div class="dsec"><h3>Trabajos ejecutados</h3><p>${esc(p.descripcion)}</p></div>` : ''}
+  ${ej.obs ? `<div class="dsec"><h3>Observaciones</h3>${ej.obs.split(/\n+/).map(x => `<p>${esc(x)}</p>`).join('')}</div>` : ''}
+  ${op.fotos && ej.fotos.length ? `<div class="dsec" style="break-inside:auto"><h3>Registro fotográfico (${ej.fotos.length})</h3><div class="fotos">${ej.fotos.map((f, i) => `<figure><img src="${f.src}" alt=""><figcaption><b>Foto ${i + 1}</b>${esc(f.cap)}</figcaption></figure>`).join('')}</div></div>` : ''}
+  <div class="firma"><div>VERTIKA · ${esc(String(o.supervisores || '').split(',')[0] || 'Supervisor de obra')}<br>Entrega</div><div>${esc(ej.para || (p && p.cliente) || 'Cliente')}<br>Recepción conforme</div></div>
   ${pie()}`;
 }
 
@@ -1078,7 +1144,7 @@ function vObras() {
       ${p ? `<div class="row"><span>Por cobrar</span><b>${fmt(p.porCobrar)}</b></div>` : ''}
       ${(() => { const fac = o.facturaN || (p && p.nFactura) || '', d = [['OC', o.oc], ['HES', o.hes], ['Factura', fac]];
         return `<div style="display:flex;gap:6px;flex-wrap:wrap">${d.map(([k, v]) => String(v || '').trim() ? `<span class="pill acc">${k} ${esc(v)}</span>` : `<span class="pill mute">Sin ${k}</span>`).join('')}</div>`; })()}
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-obra="${o._fila}">Editar / avance</button>${p ? `<button class="btn ghost sm" data-infobra="${esc(p.num)}">Informe</button>` : ''}</div></div>`; }).join('')}</div>` : '<div class="card empty">No hay obras en este filtro.</div>'}
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-obra="${o._fila}">Editar / avance</button><button class="btn ghost sm" data-ejec="${o._fila}">Informe de ejecución</button>${p ? `<button class="btn ghost sm" data-infobra="${esc(p.num)}">Informe</button>` : ''}</div></div>`; }).join('')}</div>` : '<div class="card empty">No hay obras en este filtro.</div>'}
   </div>`;
 }
 function formObra(o, desdeNum) {
@@ -1526,6 +1592,9 @@ async function clickExtra(t) {
   if (t.dataset.del) { S.ed.partidas.splice(+t.dataset.del, 1); render(); autoAltura(); return true; }
   if (t.id === 'iMensual') { const k = val('iMes'); mostrarDoc('Informe financiero VERTIKA ' + nomMes(k), docMensual(k)); return true; }
   if (t.id === 'iCartera') { mostrarDoc('Cartera de presupuestos VERTIKA ' + fDMY(hoyISO()), docCartera); return true; }
+  if (t.id === 'iEjec') { const o = L('obras').find(x => String(x._fila) === val('iEjObra')); if (o) formEjecucion(o); return true; }
+  if (t.dataset.ejec) { const o = L('obras').find(x => String(x._fila) === String(t.dataset.ejec)); if (o) formEjecucion(o); return true; }
+  if (t.dataset.ejdel !== undefined && S.ejAct) { S.ejAct.fotos.splice(+t.dataset.ejdel, 1); pintarFotosEj(); return true; }
   if (t.id === 'iObra') { const n = val('iTrabajo'); mostrarDoc('Informe trabajo VERTIKA ' + n, () => docObra(n)); return true; }
   if (await clickCaja(t)) return true;
   if (await clickModulos(t)) return true;
