@@ -186,6 +186,20 @@ dialog::backdrop{background:rgba(34,48,63,.55);backdrop-filter:blur(3px)}
 .sw.on{background:var(--ok)}.sw.on:after{left:23px}
 .xx{width:34px;height:34px;border-radius:50%;border:0;background:var(--bg);font-size:18px;color:var(--ink2)}
 
+/* asistencia */
+.asis{padding:14px 0;border-bottom:1px solid var(--line)}
+.asn{display:flex;align-items:baseline;gap:8px;margin-bottom:8px}.asn small{color:var(--muted);font-size:12px}
+.asc{display:grid;grid-template-columns:150px minmax(0,1fr) 140px 140px 120px;gap:10px}
+.cardhead>input[type=date],.cardhead>input[type=month]{flex:none}
+.asc label{font-size:12px;color:var(--ink2);font-weight:500}
+.asc input,.asc select{display:block;width:100%;height:44px;margin-top:4px;border:1.5px solid transparent;background:var(--bg);border-radius:10px;padding:9px 11px;font-size:16px;color:var(--ink)}
+.asc input:focus,.asc select:focus{outline:0;border-color:var(--acc)}
+.asr{font-size:12.5px;color:var(--ink2);margin-top:8px;min-height:18px}
+.dias{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.dias button{height:44px;border-radius:10px;border:0;background:var(--bg);color:var(--ink2);font-weight:600}
+.dias button.on{background:var(--ink);color:#fff}
+table.dt.asdoc td{padding:1.1mm 2.5mm}table.dt.asdoc th.c{text-align:center}table.dt.asdoc th.r{text-align:right}
+
 /* editor de presupuesto */
 .ed{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:14px;align-items:start}
 .ed .lado{position:sticky;top:96px;display:flex;flex-direction:column;gap:14px}
@@ -357,8 +371,10 @@ dialog{border-radius:20px}
   .pr.hd{display:none}
   .pr.ti{grid-template-columns:30px minmax(0,1fr) auto}
   .pr.ti .ac{grid-column:auto}
-  .fijo.asis{grid-template-columns:1fr 1fr 64px!important}
-  .fijo.asis>span:first-child{grid-column:1/-1}
+  .asc{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .cardhead:has(>input){flex-direction:column}
+  .cardhead>input[type=date],.cardhead>input[type=month]{width:100%;min-height:44px;font-size:16px;margin-bottom:6px}
+  .g2.dos{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 }
 </style>
 </head>
@@ -1237,6 +1253,72 @@ function formFactura(num) {
 
 /* ----- Equipo y asistencia ----- */
 const ESTADOS_AS = ['Presente', 'Ausente', 'Licencia', 'Vacaciones', 'Feriado'];
+/* Jornada: se copia del libro firmado (registro legal). Las horas extra se calculan por semana (lunes a domingo)
+   y cuentan en el mes en que termina la semana. Valor hora = sueldo base / 30 x 28 / (4 x jornada semanal). */
+const hm = t => { const m = String(t == null ? '' : t).match(/^(\d{1,2}):(\d{2})/); return m && +m[1] < 24 && +m[2] < 60 ? +m[1] * 60 + +m[2] : null; };
+const hhmm = t => { const m = hm(t); return m == null ? '' : String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+const fHM = m => { m = Math.round(m || 0); const h = Math.floor(m / 60), r = m % 60; return h ? h + ' h' + (r ? ' ' + String(r).padStart(2, '0') : '') : r + ' min'; };
+const durMin = (a, b) => b > a ? b - a : b + 1440 - a; // si la salida es menor que la entrada, terminó al día siguiente
+const maxLegal = f => f >= '2028-04-26' ? 40 : 42;
+const dowISO = f => new Date(f + 'T12:00').getDay() || 7;
+const colDe = x => x === '' || x == null ? null : Math.max(0, Number(x) || 0);
+const jornadaDe = (e, f) => Math.min(Number(e.jornada) || 42, maxLegal(f));
+function turnoDe(e, f) {
+  const d = dowISO(f); if (!String(e.diasTrabajo || '12345').includes(d)) return null;
+  const ent = hm(e.turnoEntrada) ?? 480, sal = (d === 5 ? hm(e.salidaViernes) : null) ?? hm(e.turnoSalida) ?? 1044, col = colDe(e.colacion) ?? 60;
+  return { ent, sal, col, dur: Math.max(0, durMin(ent, sal) - col) };
+}
+function horasDia(e, a) {
+  const ent = hm(a.entrada), sal = hm(a.salida), t = turnoDe(e, a.fecha);
+  if (ent == null || sal == null || ent === sal) return null;
+  const col = colDe(a.colacion) ?? (t ? t.col : colDe(e.colacion) ?? 60), trab = Math.max(0, durMin(ent, sal) - col);
+  return { trab, atraso: t ? Math.max(0, ((ent - t.ent + 720) % 1440 + 1440) % 1440 - 720) : 0, sobre: Math.max(0, trab - (t ? t.dur : 0)) };
+}
+function semanaDe(e, dom) {
+  const ini = sumaDias(dom, -6), R = L('asistencia').filter(a => String(a.personaId) === String(e.id) && a.fecha >= ini && a.fecha <= dom);
+  if (!R.length) return null;
+  const j = jornadaDe(e, dom) * 60; let trab = 0, esperado = 0, justificado = 0, sin = 0;
+  R.forEach(a => {
+    const t = turnoDe(e, a.fecha);
+    if (a.estado === 'Presente') { const h = horasDia(e, a); if (h) trab += h.trab; else { sin++; trab += t ? t.dur : 0; } esperado += t ? t.dur : 0; }
+    else if (a.estado !== 'Ausente' && t) justificado += t.dur;
+  });
+  return { ini, dom, trab, sin, extra: Math.max(0, trab - Math.max(0, j - justificado)), falta: Math.max(0, esperado - trab), j };
+}
+function mesPersona(e, k) {
+  const R = L('asistencia').filter(a => String(a.personaId) === String(e.id) && ym(a.fecha) === k).sort((a, b) => a.fecha < b.fecha ? -1 : 1);
+  const [y, m] = k.split('-').map(Number), ult = new Date(y, m, 0).getDate(), semanas = [];
+  for (let d = 1; d <= ult; d++) { const f = k + '-' + String(d).padStart(2, '0'); if (dowISO(f) === 7) { const s = semanaDe(e, f); if (s) semanas.push(s); } }
+  const n = x => R.filter(a => a.estado === x).length, suma = (l, c) => l.reduce((s, x) => s + x[c], 0);
+  const H = R.filter(a => a.estado === 'Presente').map(a => ({ a, h: horasDia(e, a) })), con = H.filter(x => x.h).map(x => x.h);
+  const extra = suma(semanas, 'extra'), falta = suma(semanas, 'falta'), base = Number(e.sueldoBase) || 0, jor = jornadaDe(e, k + '-28');
+  const dIni = ym(e.inicio) === k ? Number(String(e.inicio).slice(8, 10)) : 1, bruto = base / 30 * Math.max(1, 31 - dIni);
+  const hora = base / 30 * 28 / (4 * jor), vExtra = hora * 1.5 * extra / 60, vAus = base / 30 * n('Ausente'), vFalta = hora * falta / 60;
+  return { R, H, semanas, pres: n('Presente'), aus: n('Ausente'), lic: n('Licencia'), otros: n('Vacaciones') + n('Feriado'), trab: suma(con, 'trab'), atraso: suma(con, 'atraso'), nAtraso: con.filter(h => h.atraso > 0).length,
+    sinHoras: H.filter(x => !x.h).length, pasadas: con.filter(h => h.sobre > 120).length, extra, falta, base, bruto, hora, jor, vExtra, vAus, vFalta, total: Math.max(0, bruto + vExtra - vAus - vFalta) };
+}
+function lineaDia(pid, f, estado, entrada, salida, colacion) {
+  const e = L('equipo').find(x => String(x.id) === String(pid)); if (!e) return '';
+  if (estado !== 'Presente') return '';
+  const t = turnoDe(e, f), h = horasDia(e, { fecha: f, entrada, salida, colacion });
+  if (!h) return (t ? `Su turno: ${hhmm(Math.floor(t.ent / 60) + ':' + String(t.ent % 60).padStart(2, '0'))} a ${hhmm(Math.floor(t.sal / 60) + ':' + String(t.sal % 60).padStart(2, '0'))}. ` : 'Fuera de sus días de turno. ') + 'Copia las horas del libro.';
+  return `<b>${fHM(h.trab)}</b> trabajadas${h.atraso ? ` · <span class="dn-t">atraso ${fHM(h.atraso)}</span>` : ''}${h.sobre ? ` · ${fHM(h.sobre)} sobre su turno` : ''}${h.sobre > 120 ? ' · <span class="dn-t">más de 2 h extra</span>' : ''}`;
+}
+function docAsistencia(e, k) {
+  return op => {
+    const M = mesPersona(e, k), DIA = ['', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'];
+    const lin = (l, v) => `<div class="r"><span>${l}</span><b>${v}</b></div>`;
+    return `${encabezado('RESUMEN DE ASISTENCIA', esc(e.nombre), nomMes(k).replace(/^./, c => c.toUpperCase()) + (e.cargo ? ' · ' + esc(e.cargo) : '') + (e.rut ? ' · RUT ' + esc(e.rut) : ''))}
+    <div class="kp"><div><span>Días trabajados</span><b>${M.pres}</b></div><div><span>Horas trabajadas</span><b>${fHM(M.trab)}</b></div><div><span>Horas extra</span><b>${fHM(M.extra)}</b></div><div><span>Ausencias</span><b>${M.aus}</b></div></div>
+    <div class="dsec" style="break-inside:auto"><table class="dt asdoc"><thead><tr><th>Día</th><th>Estado</th><th class="c">Entrada</th><th class="c">Salida</th><th class="r">Colación</th><th class="r">Trabajado</th><th class="r">Atraso</th></tr></thead><tbody>
+      ${M.R.map(a => { const h = a.estado === 'Presente' ? horasDia(e, a) : null, t = turnoDe(e, a.fecha); return `<tr><td>${DIA[dowISO(a.fecha)]} ${fDMY(a.fecha).slice(0, 5)}</td><td>${esc(a.estado)}${a.estado === 'Presente' && !h ? ' (sin horas)' : ''}</td><td class="c">${h ? hhmm(a.entrada) : '—'}</td><td class="c">${h ? hhmm(a.salida) : '—'}</td><td class="r">${h ? (colDe(a.colacion) ?? (t ? t.col : 60)) + ' min' : '—'}</td><td class="r">${h ? fHM(h.trab) : '—'}</td><td class="r">${h && h.atraso ? fHM(h.atraso) : '—'}</td></tr>`; }).join('') || '<tr><td colspan="7">Sin registros este mes.</td></tr>'}</tbody></table></div>
+    <div class="dsec"><h3>Semanas que terminan en el mes</h3><table class="dt asdoc"><thead><tr><th>Semana</th><th class="r">Trabajado</th><th class="r">Jornada</th><th class="r">Horas extra</th><th class="r">No trabajado</th></tr></thead><tbody>
+      ${M.semanas.map(s => `<tr><td>${fDMY(s.ini).slice(0, 5)} al ${fDMY(s.dom).slice(0, 5)}</td><td class="r">${fHM(s.trab)}</td><td class="r">${fHM(s.j)}</td><td class="r">${s.extra ? fHM(s.extra) : '—'}</td><td class="r">${s.falta ? fHM(s.falta) : '—'}</td></tr>`).join('') || '<tr><td colspan="5">Sin semanas cerradas.</td></tr>'}</tbody></table></div>
+    ${op.pago && M.base ? `<div class="dsec dbx"><h4>Estimación bruta, antes de descuentos legales</h4>${lin('Sueldo base del mes', fmt(M.bruto))}${lin(`Horas extra (${fHM(M.extra)} a ${fmt(M.hora * 1.5)})`, fmt(M.vExtra))}${M.vAus ? lin(`Ausencias (${M.aus})`, '−' + fmt(M.vAus)) : ''}${M.vFalta ? lin(`Tiempo no trabajado (${fHM(M.falta)})`, '−' + fmt(M.vFalta)) : ''}${lin('Total estimado', fmt(M.total))}</div>` : ''}
+    <p style="font-size:7.8pt;color:#8A9BB0;margin-top:3mm">Copia de trabajo del libro de asistencia firmado, que es el registro legal. No incluye gratificación, colación, movilización ni imposiciones.${M.lic ? ' Hay días con licencia médica: el contador debe ajustar el sueldo de esos días.' : ''}${M.sinHoras ? ` Hay ${M.sinHoras} día(s) sin horas: el cálculo está incompleto.` : ''}</p>
+    <div class="firma"><div>${esc(e.nombre)}<br>Trabajador</div><div>${E('Razón social') || 'Vertika Soluciones SpA'}<br>Empleador</div></div>${pie()}`;
+  };
+}
 function vEquipo() {
   const sub = S.subEq || 'Asistencia', eq = L('equipo'), act = eq.filter(e => String(e.activo) !== 'No');
   const fecha = S.asisFecha || hoyISO(), mes = (S.asisMes || hoyYM());
@@ -1246,17 +1328,24 @@ function vEquipo() {
   let cuerpo = '';
   if (sub === 'Personas') cuerpo = `<div class="tabla"><div class="it th"><span></span><span>Persona</span><span class="e">Estado</span><span style="text-align:right">Sueldo líquido</span><span style="text-align:right">Desde</span></div>
     ${eq.length ? eq.map(e => `<button class="it" data-pers="${e._fila}"><span class="nn" style="font-size:12px">${esc(String(e.nombre).split(' ').map(x => x[0]).join('').slice(0, 2))}</span><span><div class="t">${esc(e.nombre)}</div><div class="s">${esc(e.cargo || '')}${e.telefono ? ' · ' + esc(e.telefono) : ''}</div></span><span class="e">${String(e.activo) === 'No' ? '<span class="pill mute">Inactivo</span>' : '<span class="pill ok">Activo</span>'}</span><span class="m">${fmt(e.sueldo)}</span><span class="m hide-m"><small>${fDMY(e.inicio)}</small></span></button>`).join('') : '<div class="empty">Agrega a tu equipo con <b>+ Persona</b>.</div>'}</div>`;
-  else if (sub === 'Asistencia') cuerpo = `<div class="card"><div class="cardhead"><div><h3>Asistencia del día</h3><div class="sub">Marca quién trabajó y en qué obra. Sirve para saber cuánto cuesta la mano de obra de cada trabajo.</div></div><input type="date" id="asF" value="${fecha}" style="border:1.5px solid var(--line);border-radius:10px;padding:8px 10px"></div>
-    ${act.length ? act.map(e => { const a = del(e.id, fecha) || {}; return `<div class="fijo asis" data-pid="${esc(e.id)}" data-pn="${esc(e.nombre)}" style="grid-template-columns:minmax(0,1fr) 130px minmax(0,1fr) 70px"><span><b>${esc(e.nombre)}</b><div style="font-size:12px;color:var(--muted)">${esc(e.cargo || '')}</div></span>
-      <select data-k="estado" style="border:1.5px solid transparent;background:var(--bg);border-radius:10px;padding:9px">${ESTADOS_AS.map(x => `<option ${x === (a.estado || 'Presente') ? 'selected' : ''}>${x}</option>`).join('')}</select>
-      <select data-k="obra" style="border:1.5px solid transparent;background:var(--bg);border-radius:10px;padding:9px">${lugares.map(x => `<option value="${esc(x)}" ${String(x) === String(a.obra || '') ? 'selected' : ''}>${esc(nomL(x))}</option>`).join('')}</select>
-      <input data-k="horasExtra" type="number" min="0" step="0.5" placeholder="HE" value="${a.horasExtra || ''}" title="Horas extra"></div>`; }).join('') + `<button class="btn" id="asGuardar" style="margin-top:14px">Guardar asistencia del ${fDMY(fecha)}</button>` : '<div class="empty">Primero agrega personas en la pestaña Personas.</div>'}</div>`;
+  else if (sub === 'Asistencia') cuerpo = `<div class="card"><div class="cardhead"><div><h3>Asistencia del día</h3><div class="sub">Copia aquí las horas que cada uno firmó en el libro. El libro en papel es el registro legal; el panel solo calcula.</div></div><input type="date" id="asF" value="${fecha}" aria-label="Fecha" style="border:1.5px solid var(--line);border-radius:10px;padding:8px 10px"></div>
+    ${act.length ? act.map(e => { const a = del(e.id, fecha) || {}, es = a.estado || 'Presente', t = turnoDe(e, fecha); return `<div class="asis" data-pid="${esc(e.id)}" data-pn="${esc(e.nombre)}"><div class="asn"><b>${esc(e.nombre)}</b><small>${esc(e.cargo || '')}</small></div>
+      <div class="asc"><label>Estado<select data-k="estado">${(a.estado ? [] : ['Sin marcar']).concat(ESTADOS_AS).map(x => `<option ${x === (a.estado || 'Sin marcar') ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
+      <label class="ob">Obra<select data-k="obra">${lugares.concat(a.obra && !lugares.map(String).includes(String(a.obra)) ? [a.obra] : []).map(x => `<option value="${esc(x)}" ${String(x) === String(a.obra || '') ? 'selected' : ''}>${esc(nomL(x))}</option>`).join('')}</select></label>
+      <label>Entrada<input data-k="entrada" type="time" value="${hhmm(a.entrada)}"></label><label>Salida<input data-k="salida" type="time" value="${hhmm(a.salida)}"></label>
+      <label>Colación (min)<input data-k="colacion" type="number" inputmode="numeric" min="0" step="5" placeholder="${t ? t.col : 60}" value="${a.colacion === 0 || a.colacion ? esc(a.colacion) : ''}"></label></div>
+      <div class="asr">${lineaDia(e.id, fecha, es, a.entrada, a.salida, a.colacion)}</div></div>`; }).join('') + `<button class="btn" id="asGuardar" style="margin-top:14px">Guardar asistencia del ${fDMY(fecha)}</button>` : '<div class="empty">Primero agrega a tu equipo en la pestaña Personas.</div>'}</div>`;
   else {
-    const dm = asis.filter(a => ym(a.fecha) === mes), porP = {}, porO = {};
-    dm.forEach(a => { const p = porP[a.personaId] = porP[a.personaId] || { pres: 0, aus: 0, otr: 0, he: 0 }; if (a.estado === 'Presente') p.pres++; else if (a.estado === 'Ausente') p.aus++; else p.otr++; p.he += Number(a.horasExtra) || 0; });
+    const dm = asis.filter(a => ym(a.fecha) === mes), porO = {};
     dm.filter(a => a.estado === 'Presente').forEach(a => { const e = eq.find(x => String(x.id) === String(a.personaId)); const dia = e ? (Number(e.sueldo) || 0) / 22 : 0; const o = porO[a.obra || 'GENERAL'] = porO[a.obra || 'GENERAL'] || { dias: 0, costo: 0 }; o.dias++; o.costo += dia; });
-    cuerpo = `<div class="g-main"><div class="card"><div class="cardhead"><div><h3>Resumen de ${nomMes(mes)}</h3><div class="sub">Días trabajados y horas extra por persona.</div></div><input type="month" id="asM" value="${mes}" style="border:1.5px solid var(--line);border-radius:10px;padding:8px 10px"></div>
-      ${eq.map(e => { const p = porP[e.id] || { pres: 0, aus: 0, otr: 0, he: 0 }; return `<div class="row"><span><b>${esc(e.nombre)}</b><div style="font-size:12px;color:var(--muted)">${p.aus} ausencias · ${p.otr} licencias/vacaciones</div></span><span style="text-align:right"><b>${p.pres} días</b><div style="font-size:12px;color:var(--muted)">${p.he} h extra</div></span></div>`; }).join('') || '<div class="empty">Sin personas.</div>'}</div>
+    const PM = eq.filter(e => (String(e.activo) !== 'No' || dm.some(a => String(a.personaId) === String(e.id))) && (!e.inicio || ym(e.inicio) <= mes)).map(e => ({ e, M: mesPersona(e, mes) }));
+    const li = (l, v, c) => `<div class="row"><span>${l}</span><b${c ? ` class="${c}"` : ''}>${v}</b></div>`;
+    cuerpo = `<div class="g-main"><div class="col"><div class="card"><div class="cardhead"><div><h3>Resumen de ${nomMes(mes)}</h3><div class="sub">Horas extra por semana, en el mes en que termina cada semana.</div></div><input type="month" id="asM" value="${mes}" aria-label="Mes" style="border:1.5px solid var(--line);border-radius:10px;padding:8px 10px"></div>
+      ${PM.length ? li('Horas extra del equipo', fHM(PM.reduce((s, x) => s + x.M.extra, 0))) + li('Total estimado, bruto', fmt(PM.reduce((s, x) => s + (x.M.R.length ? x.M.total : 0), 0))) : '<div class="empty">Sin personas.</div>'}</div>
+      ${PM.map(({ e, M }) => `<div class="card"><div class="cardhead"><div><h3>${esc(e.nombre)}</h3><div class="sub">${M.pres} días · ${fHM(M.trab)} trabajadas${M.aus ? ` · ${M.aus} ausencia${M.aus > 1 ? 's' : ''}` : ''}${M.lic + M.otros ? ` · ${M.lic + M.otros} licencia, vacaciones o feriado` : ''}</div></div>${M.R.length ? `<button class="btn ghost sm" data-asdoc="${esc(e.id)}">Ver PDF</button>` : ''}</div>
+        ${M.sinHoras ? `<div class="aviso">Faltan horas en ${M.sinHoras} día${M.sinHoras > 1 ? 's' : ''}: se contó el turno normal. Complétalas para pagar bien.</div>` : ''}${M.pasadas ? `<div class="aviso">${M.pasadas} día${M.pasadas > 1 ? 's' : ''} con más de 2 horas extra. Revísalo con tu contador.</div>` : ''}${M.lic ? '<div class="aviso">Hay licencia médica: tu contador debe ajustar el sueldo de esos días.</div>' : ''}
+        ${!M.R.length ? '<div class="empty" style="padding:12px">Sin asistencia este mes.</div>' : li(`Atrasos${M.nAtraso ? ` (${M.nAtraso} día${M.nAtraso > 1 ? 's' : ''})` : ''}`, fHM(M.atraso)) + li('Horas extra', fHM(M.extra)) + (M.base ? li('Sueldo base del mes', fmt(M.bruto)) + li('Pago de horas extra', '+' + fmt(M.vExtra)) + (M.vAus ? li('Ausencias', '−' + fmt(M.vAus), 'neg') : '') + (M.vFalta ? li(`Tiempo no trabajado (${fHM(M.falta)})`, '−' + fmt(M.vFalta), 'neg') : '') + `<div class="row tot"><span>Total estimado, bruto</span><b>${fmt(M.total)}</b></div>` : `<div class="aviso" style="margin:10px 0 0">Falta el sueldo base bruto para calcular el pago. Agrégalo en Personas.</div>`)}</div>`).join('')}
+      ${PM.length ? '<div class="nota">Es una estimación para revisar con tu contador: no incluye gratificación, colación, movilización ni descuentos legales.</div>' : ''}</div>
       <div class="card"><h3>Mano de obra por trabajo</h3><div class="sub">Costo estimado: sueldo líquido ÷ 22 días × días en cada obra.</div>
       ${Object.entries(porO).map(([k, v]) => `<div class="row"><span>${esc(nomL(k))}<div style="font-size:12px;color:var(--muted)">${v.dias} días-persona</div></span><b>${fmt(v.costo)}</b></div>`).join('') || '<div class="empty">Sin asistencia registrada este mes.</div>'}</div></div>`;
   }
@@ -1267,15 +1356,30 @@ function vEquipo() {
 }
 function formPersona(e) {
   const nuevo = !e; e = e || { nombre: '', cargo: '', telefono: '', sueldo: '', inicio: hoyISO(), activo: 'Sí', nota: '' };
+  const dias = String(e.diasTrabajo || '12345');
   const cuerpo = `<div class="f"><label>Nombre</label><input id="pNom" value="${esc(e.nombre)}"></div>
     <div class="g2"><div class="f"><label>Cargo</label><input id="pCar" value="${esc(e.cargo)}" placeholder="Supervisor, ayudante…"></div><div class="f"><label>Teléfono</label><input id="pTel" value="${esc(e.telefono)}"></div></div>
-    <div class="g2"><div class="f"><label>Sueldo líquido ($)</label><input id="pSue" type="number" inputmode="numeric" value="${e.sueldo}"></div><div class="f"><label>Desde</label><input id="pIni" type="date" value="${esc(e.inicio)}"></div></div>
+    <div class="g2"><div class="f"><label>Sueldo líquido ($)</label><input id="pSue" type="number" inputmode="numeric" value="${e.sueldo}"></div><div class="f"><label>Sueldo base bruto ($)</label><input id="pBas" type="number" inputmode="numeric" value="${e.sueldoBase || ''}"><div class="ay">El del contrato. Con este se calculan las horas extra.</div></div></div>
+    <div class="g2"><div class="f"><label>RUT</label><input id="pRut" value="${esc(e.rut || '')}"></div><div class="f"><label>Desde</label><input id="pIni" type="date" value="${esc(e.inicio)}"></div></div>
+    <div class="f"><label>Días de trabajo</label><div class="dias" id="pDias">${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((x, i) => `<button type="button" data-dia="${i + 1}" class="${dias.includes(i + 1) ? 'on' : ''}" aria-pressed="${dias.includes(i + 1)}" aria-label="${['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'][i]}">${x}</button>`).join('')}</div></div>
+    <div class="g2 dos"><div class="f"><label>Entrada</label><input id="pEnt" type="time" value="${hhmm(e.turnoEntrada) || '08:00'}"></div><div class="f"><label>Salida</label><input id="pSal" type="time" value="${hhmm(e.turnoSalida) || '17:24'}"></div></div>
+    <div class="g2 dos"><div class="f"><label>Salida viernes</label><input id="pVie" type="time" value="${hhmm(e.salidaViernes)}"></div><div class="f"><label>Colación (min)</label><input id="pCol" type="number" inputmode="numeric" min="0" step="5" value="${colDe(e.colacion) ?? 60}"></div></div>
+    <div class="f"><label>Jornada semanal del contrato (horas)</label><input id="pJor" type="number" inputmode="decimal" min="1" max="42" step="0.5" value="${Number(e.jornada) || 42}"><div class="ay" id="pTur"></div></div>
     <div class="g2"><div class="f"><label>Estado</label><select id="pAct"><option value="Sí" ${String(e.activo) !== 'No' ? 'selected' : ''}>Activo</option><option value="No" ${String(e.activo) === 'No' ? 'selected' : ''}>Inactivo</option></select></div><div class="f"><label>Nota</label><input id="pNot" value="${esc(e.nota)}"></div></div>`;
   abrir(nuevo ? 'Nueva persona' : esc(e.nombre), 'Equipo VERTIKA', cuerpo, () => {
-    const d = { _fila: e._fila, nombre: val('pNom'), cargo: val('pCar'), telefono: val('pTel'), sueldo: Number(val('pSue')) || 0, inicio: val('pIni'), activo: val('pAct'), nota: val('pNot') };
+    const d = { _fila: e._fila, nombre: val('pNom'), cargo: val('pCar'), telefono: val('pTel'), sueldo: Number(val('pSue')) || 0, inicio: val('pIni'), activo: val('pAct'), nota: val('pNot'), rut: val('pRut'), sueldoBase: Number(val('pBas')) || 0, ...turnoForm() };
     if (!d.nombre) { toast('Falta el nombre.', true); return false; }
+    if (!d.diasTrabajo || !d.turnoEntrada || !d.turnoSalida) { toast('Completa los días y el horario.', true); return false; }
+    if (d.jornada > 42) { toast('La jornada no puede pasar de 42 horas semanales.', true); return false; }
     return guardarT('Equipo', d, 'Equipo actualizado');
   }, nuevo ? null : () => cargar('borrarTabla', { tabla: 'Equipo', fila: e._fila }, 'Persona eliminada'));
+  sumaTurno();
+}
+const turnoForm = () => ({ diasTrabajo: [...document.querySelectorAll('#pDias .on')].map(b => b.dataset.dia).join(''), turnoEntrada: val('pEnt'), turnoSalida: val('pSal'), salidaViernes: val('pVie'), colacion: Number(val('pCol')) || 0, jornada: Number(val('pJor')) || 42 });
+function sumaTurno() {
+  const x = $('#pTur'); if (!x) return; const d = turnoForm(); let m = 0;
+  if (d.diasTrabajo) for (let i = 4; i <= 10; i++) { const t = turnoDe(d, '2027-01-' + String(i).padStart(2, '0')); if (t) m += t.dur; } // semana tipo: lunes 4 a domingo 10
+  x.innerHTML = `Este horario suma <b>${fHM(m)}</b> a la semana.${m > d.jornada * 60 ? ' <span class="dn-t">Pasa la jornada: el exceso contará como hora extra.</span>' : ''}`;
 }
 
 /* ----- Inventario ----- */
@@ -1415,9 +1519,21 @@ async function clickModulos(t) {
   if (t.id === 'eNueva') { formPersona(); return true; }
   if (t.dataset.pers) { formPersona(L('equipo').find(e => String(e._fila) === t.dataset.pers)); return true; }
   if (t.id === 'asGuardar') {
-    const f = val('asF'), filas = [...document.querySelectorAll('.asis')].map(r => ({ fecha: f, personaId: r.dataset.pid, persona: r.dataset.pn, estado: r.querySelector('[data-k=estado]').value, obra: r.querySelector('[data-k=obra]').value, horasExtra: Number(r.querySelector('[data-k=horasExtra]').value) || 0 }));
-    t.disabled = true; await cargar('guardarVarios', { tabla: 'Asistencia', filas }, 'Asistencia guardada'); return true;
+    const f = val('asF'), filas = [];
+    for (const r of document.querySelectorAll('.asis')) {
+      const g = k => r.querySelector(`[data-k=${k}]`).value, estado = g('estado'); if (estado === 'Sin marcar') { if (g('entrada') || g('salida')) { toast('Elige el estado de ' + r.dataset.pn + '.', true); return true; } continue; }
+      const pr = estado === 'Presente', x = { fecha: f, personaId: r.dataset.pid, persona: r.dataset.pn, estado, obra: g('obra'), entrada: pr ? g('entrada') : '', salida: pr ? g('salida') : '', colacion: pr && g('colacion') !== '' ? Number(g('colacion')) : '' };
+      if (pr && !!x.entrada !== !!x.salida) { toast('A ' + x.persona + ' le falta la ' + (x.entrada ? 'salida' : 'entrada') + '.', true); return true; }
+      const h = pr && horasDia(L('equipo').find(e => String(e.id) === String(x.personaId)), x); x.horasExtra = h ? Math.round(h.sobre / 6) / 10 : 0;
+      filas.push(x);
+    }
+    if (!filas.length) { toast('Marca el estado de al menos una persona.', true); return true; }
+    t.disabled = true; const ok = await cargar('guardarVarios', { tabla: 'Asistencia', filas }, 'Asistencia guardada');
+    if (ok) { const x = filas.find(q => q.entrada), g = x && L('asistencia').find(a => a.fecha === f && String(a.personaId) === x.personaId); if (x && (!g || hhmm(g.entrada) !== x.entrada)) toast('La planilla no guardó las horas. Revisa la hoja Asistencia.', true); }
+    t.disabled = false; return true;
   }
+  if (t.dataset.dia) { t.classList.toggle('on'); t.setAttribute('aria-pressed', t.classList.contains('on')); sumaTurno(); return true; }
+  if (t.dataset.asdoc) { const e = L('equipo').find(x => String(x.id) === t.dataset.asdoc), k = S.asisMes || hoyYM(); mostrarDoc('Asistencia ' + e.nombre + ' ' + nomMes(k), docAsistencia(e, k), [{ k: 'pago', l: 'Mostrar pago', v: true }]); return true; }
   if (t.id === 'iNuevo') { formMaterial(); return true; }
   if (t.id === 'iCrearQ') { formMaterial(null, S.invQ.toUpperCase()); return true; }
   if (t.dataset.inv) { formMaterial(L('inventario').find(i => String(i.codigo) === t.dataset.inv)); return true; }
@@ -1438,13 +1554,19 @@ document.addEventListener('input', e => {
   window.__scanT = setTimeout(() => { const v = el.value.trim(); if (v.length >= 6 && window.__scanUlt - window.__scanIni < v.length * 35) buscarCodigo(v); }, 180);
 });
 document.addEventListener('change', e => {
-  if (e.target.id === 'asF') { S.asisFecha = e.target.value; render(); }
-  if (e.target.id === 'asM') { S.asisMes = e.target.value; render(); }
+  if (e.target.id === 'asF') { S.asisFecha = e.target.value || hoyISO(); render(); }
+  if (e.target.id === 'asM') { S.asisMes = e.target.value || hoyYM(); render(); }
   if (e.target.id === 'rTipo') S.rapido.tipo = e.target.value;
   if (e.target.id === 'rCant') S.rapido.cant = Number(e.target.value) || 1;
   if (e.target.id === 'rObra') S.rapido.obra = e.target.value;
 });
 document.addEventListener('input', e => { if (e.target.id === 'iBus' && !e.target.value) { S.invQ = ''; } });
+document.addEventListener('input', e => {
+  if (/^p(Ent|Sal|Vie|Col|Jor)$/.test(e.target.id)) return sumaTurno();
+  const r = e.target.closest && e.target.closest('.asis'); if (!r) return; const g = k => r.querySelector(`[data-k=${k}]`);
+  if (['entrada', 'salida'].includes(e.target.dataset.k) && g('estado').value === 'Sin marcar') g('estado').value = 'Presente';
+  const es = g('estado').value; r.querySelector('.asr').innerHTML = lineaDia(r.dataset.pid, val('asF'), es === 'Sin marcar' ? 'Presente' : es, g('entrada').value, g('salida').value, g('colacion').value);
+});
 function badges() {
   if (!S.datos) return;
   const n = { solicitudes: L('solicitudes').filter(s => etapaSol(s) === 'Nueva').length,
@@ -1722,8 +1844,8 @@ function demoDatos() {
     { _fila: 4, id: 'OT-005', titulo: 'Mobiliario sala de espera', lugar: 'Hall', quien: 'Contacto ejemplo', contacto: '', plazo: '', detalle: '', oc: '—', estado: 'Completado', creado: '02/12/2026 10:00:00', etapa: 'Presupuestada', presupuesto: '006', prioridad: 'Normal', canal: 'WhatsApp' }];
   const obras = [{ _fila: 2, id: 'ob1', nombre: 'Mobiliario y acrílicos sala de espera', presupuestoId: '006', supervisores: 'Supervisor ejemplo', estado: 'En ejecución', inicio: F(0, 3), termino: F(0, 5), avance: 60, notaAvance: 'Faltan acrílicos' },
     { _fila: 3, id: 'ob2', nombre: 'Habilitación oficina de mantenimiento', presupuestoId: '005', supervisores: 'Supervisor ejemplo', estado: 'Terminada', inicio: F(1, 2), termino: F(1, 25), avance: 100, notaAvance: '' }];
-  const equipo = [{ _fila: 2, id: 'e1', nombre: 'Supervisor ejemplo', cargo: 'Supervisor', telefono: '', sueldo: 1450000, inicio: F(5, 1), activo: 'Sí' }, { _fila: 3, id: 'e2', nombre: 'Ayudante ejemplo', cargo: 'Ayudante', telefono: '', sueldo: 690000, inicio: F(5, 1), activo: 'Sí' }];
-  const asistencia = []; [1, 2, 3, 4, 5].forEach(d => equipo.forEach(e => asistencia.push({ fecha: F(0, d), personaId: e.id, persona: e.nombre, obra: '006', estado: d === 2 && e.id === 'e2' ? 'Ausente' : 'Presente', horasExtra: d === 4 ? 2 : 0 })));
+  const equipo = [{ _fila: 2, id: 'e1', nombre: 'Supervisor ejemplo', cargo: 'Supervisor', telefono: '', sueldo: 1450000, sueldoBase: 1600000, inicio: F(5, 1), activo: 'Sí' }, { _fila: 3, id: 'e2', nombre: 'Ayudante ejemplo', cargo: 'Ayudante', telefono: '', sueldo: 690000, sueldoBase: 750000, inicio: F(5, 1), activo: 'Sí' }];
+  const asistencia = []; [1, 2, 3, 4, 5].forEach(d => equipo.forEach(e => asistencia.push({ fecha: F(0, d), personaId: e.id, persona: e.nombre, obra: '006', estado: d === 2 && e.id === 'e2' ? 'Ausente' : 'Presente', entrada: d === 2 && e.id === 'e2' ? '' : d === 3 ? '08:12' : '07:58', salida: d === 2 && e.id === 'e2' ? '' : d === 4 ? '19:25' : '17:26', colacion: 60, horasExtra: d === 4 ? 2 : 0 })));
   const inventario = [{ _fila: 2, codigo: 'VK-0001', material: 'Volcanita RH 15 mm', categoria: 'Tabiquería', unidad: 'plancha', minimo: 10, ubicacion: 'Rack A', costo: 9800 }, { _fila: 3, codigo: 'VK-0002', material: 'Montante 60x38x0,85', categoria: 'Perfilería', unidad: 'tira', minimo: 20, ubicacion: 'Rack B', costo: 3900 }, { _fila: 4, codigo: 'VK-0003', material: 'Pintura esmalte al agua blanca', categoria: 'Pintura', unidad: 'galón', minimo: 4, ubicacion: 'Estante 1', costo: 21500 }];
   const movInv = [{ fecha: F(1, 3), codigo: 'VK-0001', material: 'Volcanita RH 15 mm', tipo: 'Entrada', cantidad: 30 }, { fecha: F(0, 3), codigo: 'VK-0001', material: 'Volcanita RH 15 mm', tipo: 'Salida', cantidad: 22, obra: '006', persona: 'Supervisor ejemplo' }, { fecha: F(1, 3), codigo: 'VK-0002', material: 'Montante 60x38x0,85', tipo: 'Entrada', cantidad: 40 }, { fecha: F(1, 3), codigo: 'VK-0003', material: 'Pintura esmalte al agua blanca', tipo: 'Entrada', cantidad: 6 }];
   presupuestos.forEach(p => { if (p.fechaFactura && p.estado !== 'Aprobado') { p.nFactura = String(100 + Number(p.num)); p.diasPago = 30; } });
