@@ -1,6 +1,6 @@
 /* VERTIKA · abre la app al instante, también sin señal. La versión nueva se baja en segundo plano y se ve en la próxima apertura.
    Al subir un cambio importante, sube el número de CAJA: la app abierta se recarga sola con la versión nueva. */
-const CAJA = 'vertika-app-2';
+const CAJA = 'vertika-app-3';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil((async () => {
   const viejas = (await caches.keys()).filter(k => k.startsWith('vertika-app-') && k !== CAJA);

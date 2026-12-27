@@ -356,7 +356,7 @@ async function login(){
   const cred = { nombre: ELEGIDO, clave: String($('#code').value||'').trim() };
   if (!cred.nombre) return;
   $('#btnLogin').disabled = true; $('#btnLogin').textContent = 'Entrando…'; $('#loginErr').textContent = '';
-  try { const d = await call('apiDatos', cred); CRED = cred; store.set('vertika_cred', JSON.stringify(cred)); $('#login').classList.add('hidden'); $('#app').classList.remove('hidden'); poner(d); enviarCola(); }
+  try { const d = await call('apiDatos', cred); CRED = cred; store.set('vertika_cred', JSON.stringify(cred)); $('#login').classList.add('hidden'); $('#app').classList.remove('hidden'); poner(d); traerEnviados(); enviarCola(); }
   catch(e){ $('#loginErr').textContent = e.message; const p = $('#pinbox'); p.classList.remove('shake'); void p.offsetWidth; p.classList.add('shake'); }
   finally { $('#btnLogin').disabled = false; $('#btnLogin').textContent = 'Entrar'; }
 }
@@ -381,7 +381,7 @@ async function showApp(){
   await listo; enviarCola();
 }
 async function refresh(aviso){
-  try { poner(await call('apiDatos', CRED), false, true); if (aviso) toast('Datos actualizados'); }
+  try { poner(await call('apiDatos', CRED), false, true); traerEnviados(); if (aviso) toast('Datos actualizados'); }
   catch(e){
     if (/clave|desactivado|no encontrado/i.test(e.message)) { salir(); return; }
     if (D) { toast(e.red ? 'Sin conexión: ves los últimos datos guardados' : e.message, true); return; }
@@ -389,6 +389,7 @@ async function refresh(aviso){
   }
 }
 function poner(d, guardado, fondo){
+  if (!d.enviados && D && D.enviados) d.enviados = D.enviados;
   if (!guardado) { const c = Object.assign({}, d); delete c.guardado; store.set('vertika_datos', JSON.stringify(c)); }
   const f = document.activeElement, escribiendo = fondo && D && f && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName) && $('#view').contains(f);
   D = d; D.solicitudes = D.solicitudes || []; D.gastos = D.gastos || []; D.obras = D.obras || []; D.reserva = D.reserva || []; D.presupuestos = D.presupuestos || []; D.usuarios = D.usuarios || []; D.ordenes = D.ordenes || [];
@@ -504,6 +505,13 @@ const pillE = e => '<span class="pill '+(GANADOS.indexOf(e) >= 0 ? 'ok' : ({'Sin
 const FILTROS_E = { 'Todos': () => true, 'Sin respuesta': x => x.estado === 'Sin respuesta', 'Respondidos': x => x.estado === 'Respondido', 'Ganados': x => GANADOS.indexOf(x.estado) >= 0,
   'Rechazados': x => x.estado === 'Rechazado', 'Reemplazados': x => x.estado === 'Reemplazado' };
 const envMonto = l => l.reduce((s,x) => s + N(x.neto), 0);
+// Se piden aparte para que guardar y actualizar no esperen por estas planillas
+async function traerEnviados(){
+  if (!D.usuario.admin) return;
+  try { const e = await call('apiEnviados', CRED); if (e.error && D.enviados && D.enviados.lista.length) return; D.enviados = e; } catch(err){ if (!D.enviados) D.enviados = { error: err.message, lista: [] }; }
+  const c = Object.assign({}, D); delete c.guardado; store.set('vertika_datos', JSON.stringify(c));
+  if (TAB === 'ppto' && !PPTO) render();
+}
 function vPresupuestos(){
   const E = D.enviados || { lista: [] }, env = E.lista.map((x,i) => Object.assign({ i }, x)).sort((a,b) => String(b.fecha).localeCompare(String(a.fecha)) || String(b.num).localeCompare(String(a.num)));
   const sin = env.filter(FILTROS_E['Sin respuesta']), gan = env.filter(FILTROS_E['Ganados']), alt = sin.filter(x => /^alternativa/i.test(x.notas || ''));
@@ -515,7 +523,7 @@ function vPresupuestos(){
   h += botonSol() + '<button class="btn acc press" id="nuevoP">+ Nuevo presupuesto</button>';
   h += '<div class="sec"><h3>Enviados a la clínica</h3><small>'+vis.length+(FILTRO_P === 'Todos' ? '' : ' · neto '+clp(envMonto(vis)))+'</small></div><div class="chips">'
     + Object.keys(FILTROS_E).filter(k => k === 'Todos' || env.some(FILTROS_E[k])).map(k => '<button class="chip press'+(k===FILTRO_P?' on':'')+'" data-fp="'+k+'">'+k+'</button>').join('') + '</div>';
-  h += E.error ? '<div class="card empty">'+esc(E.error)+'</div>' : vis.length ? vis.map(x => '<button class="card ot press" data-env="'+x.i+'"><div class="top"><div class="num">N° '+esc(x.num)+' · '+fDate(x.fecha)+'</div>'+pillE(x.estado)+'</div>'
+  h += !D.enviados ? '<div class="sk" style="height:110px"></div>' : E.error ? '<div class="card empty">'+esc(E.error)+'</div>' : vis.length ? vis.map(x => '<button class="card ot press" data-env="'+x.i+'"><div class="top"><div class="num">N° '+esc(x.num)+' · '+fDate(x.fecha)+'</div>'+pillE(x.estado)+'</div>'
       + '<b style="font-size:15px;display:block;margin:4px 0">'+esc(x.trabajo)+'</b><div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline"><span class="meta" style="margin:0">'+esc(x.contacto)+'</span><b style="white-space:nowrap">'+clp(x.neto)+'</b></div></button>').join('')
     : '<div class="card empty">No hay presupuestos aquí.</div>';
   if (ps.length) h += '<div class="sec"><h3>Creados en la app</h3><small>'+ps.length+'</small></div>'
