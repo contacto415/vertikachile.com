@@ -170,6 +170,7 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 .visor{position:fixed;inset:0;z-index:50;background:#111a22;display:grid;place-items:center;border:0;padding:0;width:100%}
 .visor img{max-width:100%;max-height:100%}.visor span{color:#C9D3E0}
 .oculto{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.pill{flex:none}
 
 /* logo animado (splash) */
 #splash{position:fixed;inset:0;z-index:100;background:#22303F;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .5s;cursor:pointer}
@@ -498,22 +499,42 @@ function hojaReserva(tipo, monto, nota){
 // ═════════ PRESUPUESTOS (admin) ═════════
 const pillP = e => '<span class="pill '+({'En proceso':'mute','Enviado':'acc','Adjudicado':'ok','Rechazado':'bad'}[e] || 'mute')+'">'+esc(e || 'En proceso')+'</span>';
 let FILTRO_P = 'Todos';
+const GANADOS = ['Aprobado','Adjudicado','Facturado','Pagado'];
+const pillE = e => '<span class="pill '+(GANADOS.indexOf(e) >= 0 ? 'ok' : ({'Sin respuesta':'warn','Respondido':'acc','Rechazado':'bad'}[e] || 'mute'))+'">'+esc(e)+'</span>';
+const FILTROS_E = { 'Todos': () => true, 'Sin respuesta': x => x.estado === 'Sin respuesta', 'Respondidos': x => x.estado === 'Respondido', 'Ganados': x => GANADOS.indexOf(x.estado) >= 0,
+  'Rechazados': x => x.estado === 'Rechazado', 'Reemplazados': x => x.estado === 'Reemplazado' };
+const envMonto = l => l.reduce((s,x) => s + N(x.neto), 0);
 function vPresupuestos(){
-  const ps = D.presupuestos.slice().sort((a,b) => N(b.numero) - N(a.numero));
-  const vis = ps.filter(p => FILTRO_P === 'Todos' || (p.estado || 'En proceso') === FILTRO_P);
-  const env = ps.filter(p => p.estado === 'Enviado'), adj = ps.filter(p => p.estado === 'Adjudicado');
-  const tasa = (env.length + adj.length + ps.filter(p => p.estado === 'Rechazado').length) ? adj.length / (env.length + adj.length + ps.filter(p => p.estado === 'Rechazado').length) : 0;
-  let h = '<div class="hero up"><div class="kick">Presupuestos enviados esperando respuesta</div><div class="big">'+clp(env.reduce((s,p) => s + calcP(itemsDe(p)).neto, 0))+'</div>'
-    + '<div class="stats"><div><b>'+ps.length+'</b><span>Total</span></div><div><b>'+env.length+'</b><span>Enviados</span></div><div><b>'+pct(tasa)+'</b><span>Adjudicados</span></div></div></div>';
+  const E = D.enviados || { lista: [] }, env = E.lista.map((x,i) => Object.assign({ i }, x)).sort((a,b) => String(b.fecha).localeCompare(String(a.fecha)) || String(b.num).localeCompare(String(a.num)));
+  const sin = env.filter(FILTROS_E['Sin respuesta']), gan = env.filter(FILTROS_E['Ganados']), alt = sin.filter(x => /^alternativa/i.test(x.notas || ''));
+  if (!FILTROS_E[FILTRO_P]) FILTRO_P = 'Todos';
+  const vis = env.filter(FILTROS_E[FILTRO_P]), ps = D.presupuestos.slice().sort((a,b) => N(b.numero) - N(a.numero));
+  let h = '<div class="hero up"><div class="kick">Esperando respuesta (neto)</div><div class="big">'+clp(envMonto(sin))+'</div>'
+    + (alt.length > 1 ? '<div style="font-size:13px;color:#C9D3E0">El '+alt.map(x => esc(x.num)).sort().join(' y el ')+' son alternativas: se adjudica solo uno.</div>' : '')
+    + '<div class="stats"><div><b>'+env.length+'</b><span>Enviados</span></div><div><b>'+sin.length+'</b><span>Sin respuesta</span></div><div><b>'+gan.length+'</b><span>Ganados</span></div></div></div>';
   h += botonSol() + '<button class="btn acc press" id="nuevoP">+ Nuevo presupuesto</button>';
-  h += '<div class="sec"><h3>Presupuestos</h3><small>neto sin IVA</small></div><div class="chips">' + ['Todos'].concat(ESTADOS_P).map(e => '<button class="chip press'+(e===FILTRO_P?' on':'')+'" data-fp="'+e+'">'+e+'</button>').join('') + '</div>';
-  h += vis.length ? vis.map((p,i) => '<button class="it press up" style="animation-delay:'+(i*30)+'ms" data-p="'+esc(p.id)+'"><div class="ico">N°'+esc(p.numero)+'</div><div class="d"><div class="t">'+esc(p.trabajo || 'Sin nombre')+'</div><div class="s">'+fDate(p.fecha)+' · '+esc(p.cliente)+'</div></div><div class="m">'+clp(calcP(itemsDe(p)).neto)+'<small>'+pillP(p.estado)+'</small></div></button>').join('')
-    : '<div class="card empty">No hay presupuestos aquí todavía.</div>';
+  h += '<div class="sec"><h3>Enviados a la clínica</h3><small>'+vis.length+(FILTRO_P === 'Todos' ? '' : ' · neto '+clp(envMonto(vis)))+'</small></div><div class="chips">'
+    + Object.keys(FILTROS_E).filter(k => k === 'Todos' || env.some(FILTROS_E[k])).map(k => '<button class="chip press'+(k===FILTRO_P?' on':'')+'" data-fp="'+k+'">'+k+'</button>').join('') + '</div>';
+  h += E.error ? '<div class="card empty">'+esc(E.error)+'</div>' : vis.length ? vis.map(x => '<button class="card ot press" data-env="'+x.i+'"><div class="top"><div class="num">N° '+esc(x.num)+' · '+fDate(x.fecha)+'</div>'+pillE(x.estado)+'</div>'
+      + '<b style="font-size:15px;display:block;margin:4px 0">'+esc(x.trabajo)+'</b><div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline"><span class="meta" style="margin:0">'+esc(x.contacto)+'</span><b style="white-space:nowrap">'+clp(x.neto)+'</b></div></button>').join('')
+    : '<div class="card empty">No hay presupuestos aquí.</div>';
+  if (ps.length) h += '<div class="sec"><h3>Creados en la app</h3><small>'+ps.length+'</small></div>'
+    + ps.map(p => '<button class="it press" data-p="'+esc(p.id)+'"><div class="ico">N°'+esc(p.numero)+'</div><div class="d"><div class="t">'+esc(p.trabajo || 'Sin nombre')+'</div><div class="s">'+fDate(p.fecha)+' · '+esc(p.cliente)+'</div></div><div class="m">'+clp(calcP(itemsDe(p)).neto)+'<small>'+pillP(p.estado)+'</small></div></button>').join('');
   $('#view').innerHTML = h;
   $('#irSol').onclick = () => irA('sol');
   $('#nuevoP').onclick = () => { PPTO = { fecha: hoy(), cliente: 'Clínica RedSalud Santiago', solicita: '', trabajo: '', estado: 'En proceso', validez: 15, notas: D.config.CONDICIONES || '', items: [] }; render(); };
   $$('[data-fp]').forEach(b => b.onclick = () => { FILTRO_P = b.dataset.fp; render(); });
   $$('[data-p]').forEach(b => b.onclick = () => { const p = D.presupuestos.find(x => String(x.id) === b.dataset.p); PPTO = Object.assign({}, p, { items: itemsDe(p) }); render(); });
+  $$('[data-env]').forEach(b => b.onclick = () => verEnviado(E.lista[Number(b.dataset.env)]));
+}
+function verEnviado(x){
+  const dias = Math.round((new Date(hoy()+'T12:00') - new Date(x.fecha+'T12:00')) / 864e5);
+  abrirHoja('<h2>N° '+esc(x.num)+'<button class="x press" id="cx" aria-label="Cerrar">×</button></h2>'
+    + '<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><b style="font-size:17px">'+esc(x.trabajo)+'</b>'+pillE(x.estado)+'</div>'+(x.notas ? '<p class="detalle">'+esc(x.notas)+'</p>' : '')+'</div>'
+    + '<div class="card" style="padding:6px 16px">'+[['Valor neto', clp(x.neto)], ['Total con IVA', clp(x.total)], ['Enviado', fDate(x.fecha)+(dias >= 0 ? ' · hace '+dias+(dias === 1 ? ' día' : ' días') : '')], ['Contacto', x.contacto || '—']]
+      .map(r => '<div class="row"><span style="color:var(--ink2)">'+r[0]+'</span><b style="white-space:normal;text-align:right">'+esc(r[1])+'</b></div>').join('')+'</div>'
+    + '<a class="btn ghost" href="https://docs.google.com/spreadsheets/d/1KVZVBmwCg6956pE_qIMBYyALO2wC764yIcQNnPLztEA/edit" target="_blank" rel="noopener">Cambiar estado en la planilla</a>');
+  $('#cx').onclick = cerrarHoja;
 }
 function vEditor(){
   const P = PPTO, lock = P.estado && P.estado !== 'En proceso', dis = lock ? ' disabled' : '';
