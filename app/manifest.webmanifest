@@ -19,5 +19,18 @@
       "type": "image/png",
       "purpose": "any maskable"
     }
+  ],
+  "shortcuts": [
+    {
+      "name": "Nueva solicitud de presupuesto",
+      "short_name": "Nueva solicitud",
+      "url": "/app/?nueva=solicitud",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
   ]
 }

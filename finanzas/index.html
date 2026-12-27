@@ -467,14 +467,23 @@ const pillEstado = e => `<span class="pill ${{ Enviado: 'gold', Aprobado: 'acc',
 const urlApi = () => API_URL || lsGet('vkf_url');
 async function api(accion, datos) {
   if (S.demo) return demoApi(accion, datos);
+  if (S.viejo && accion !== 'datos') throw new Error('Estoy actualizando los datos. Espera un momento.');
   const r = await fetch(urlApi(), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ clave: lsGet('vkf_clave'), accion, datos }) });
   const j = await r.json();
   if (!j.ok) throw new Error(j.error || 'Error del conector');
   return j.datos;
 }
+// Copia local: el panel abre al instante con lo último visto y se actualiza en segundo plano.
+// Mientras se actualiza solo se puede mirar, para no editar sobre datos viejos.
+const guardarCopia = () => { if (!S.demo) lsSet('vkf_datos', JSON.stringify(S.datos)); };
+addEventListener('click', e => {
+  if (!S.viejo) return; const t = e.target.closest('button'); if (!t || !t.closest('#app')) return;
+  if (t.closest('#nav') || ['bRef', 'mAnt', 'mSig', 'bSalir'].includes(t.id) || t.dataset.ir || t.classList.contains('chip')) return;
+  e.stopImmediatePropagation(); e.preventDefault(); toast('Actualizando los datos, espera un momento…');
+}, true);
 async function cargar(accion, datos, msg) {
   const b = $('#bRef'); b.classList.add('gira');
-  try { S.datos = await api(accion || 'datos', datos); if (msg) toast(msg); render(); return true; }
+  try { S.datos = await api(accion || 'datos', datos); S.viejo = false; guardarCopia(); if (msg) toast(msg); render(); return true; }
   catch (e) { toast(e.message, true); if (/clave/i.test(e.message)) salir(); return false; }
   finally { b.classList.remove('gira'); }
 }
@@ -1070,6 +1079,7 @@ const guardarT = (tabla, datos, msg) => cargar('guardarTabla', { tabla, datos },
 const telWa = t => { const d = String(t || '').replace(/\D/g, ''); return d.length >= 8 ? (d.length === 9 ? '56' + d : d) : ''; };
 
 /* ----- Solicitudes ----- */
+const fotosSol = s => { try { return JSON.parse(s.fotos || '[]'); } catch (e) { return []; } };
 function vSolicitudes() {
   const f = S.filtroS || 'Activas', lista = L('solicitudes').map(s => Object.assign({ _et: etapaSol(s) }, s)).reverse();
   const act = s => !['Terminada', 'Descartada', 'Rechazada'].includes(s._et);
@@ -1082,7 +1092,7 @@ function vSolicitudes() {
   <div class="tabla">
     <div class="it th"><span>N.º</span><span>Trabajo</span><span class="e">Etapa</span><span style="text-align:right">Presupuesto</span><span style="text-align:right">Plazo</span></div>
     ${ver.length ? ver.map(s => { const p = pptoNum(s.presupuesto); return `<button class="it" data-sol="${s._fila}"><span class="nn" style="font-size:12px">${esc(s.id)}</span>
-      <span><div class="t">${s.prioridad === 'Urgente' ? '<span class="pill bad" style="margin-right:6px">Urgente</span>' : ''}${esc(s.titulo || '—')}</div><div class="s">${esc(s.quien || '')}${s.lugar ? ' · ' + esc(s.lugar) : ''} · ${esc(String(s.creado || '').split(' ')[0])}${s.canal ? ' · ' + esc(s.canal) : ''}</div><span class="solo-m">${pillEtapa(s._et)}</span></span>
+      <span><div class="t">${s.prioridad === 'Urgente' ? '<span class="pill bad" style="margin-right:6px">Urgente</span>' : ''}${esc(s.titulo || '—')}</div><div class="s">${esc(s.quien || '')}${s.lugar ? ' · ' + esc(s.lugar) : ''} · ${esc(String(s.creado || '').split(' ')[0])}${s.canal ? ' · ' + esc(s.canal) : ''}${fotosSol(s).length ? ' · ' + fotosSol(s).length + ' foto' + (fotosSol(s).length > 1 ? 's' : '') : ''}</div><span class="solo-m">${pillEtapa(s._et)}</span></span>
       <span class="e">${pillEtapa(s._et)}</span>
       <span class="m">${p ? esc(p.num) + '<small>' + fmt(p.ventaNeta) + '</small>' : '<small>—</small>'}</span>
       <span class="m hide-m"><small>${esc(s.plazo || '')}</small></span></button>`; }).join('') : '<div class="empty">No hay solicitudes en esta etapa.</div>'}
@@ -1102,7 +1112,7 @@ function formSol(s) {
     <div class="g2"><div class="f"><label>Teléfono o correo</label><input id="sCont" value="${esc(s.contacto)}"></div><div class="f"><label>Plazo pedido</label><input id="sPlazo" value="${esc(s.plazo)}" placeholder="Ej. esta semana"></div></div>
     <div class="g2"><div class="f"><label>Prioridad</label><select id="sPri">${['Normal', 'Urgente'].map(x => `<option ${x === s.prioridad ? 'selected' : ''}>${x}</option>`).join('')}</select></div><div class="f"><label>Llegó por</label><select id="sCanal">${['WhatsApp', 'Correo', 'Llamada', 'En persona', 'Otro'].map(x => `<option ${x === s.canal ? 'selected' : ''}>${x}</option>`).join('')}</select></div></div>
     <div class="f"><label>N.º OC (si la hay)</label><input id="sOC" value="${esc(s.oc === '—' ? '' : s.oc)}"></div>
-    <div class="f"><label>Detalle</label><textarea id="sDet" style="min-height:110px">${esc(s.detalle)}</textarea></div>`;
+    <div class="f"><label>Detalle</label><textarea id="sDet" style="min-height:110px">${esc(s.detalle)}</textarea></div>${fotosSol(s).length ? `<div class="f"><label>Fotos de terreno (${fotosSol(s).length})</label><div id="sFotos" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px">${fotosSol(s).map((f, i) => `<a href="https://drive.google.com/file/d/${encodeURIComponent(f.id)}/view" target="_blank" rel="noopener" data-fsol="${esc(f.id)}" style="aspect-ratio:1;border-radius:12px;overflow:hidden;background:#E3E8EF;display:grid;place-items:center;font-size:12px;color:#475569">Foto ${i + 1}</a>`).join('')}</div></div>` : ''}`;
   abrir(nuevo ? 'Nueva solicitud' : 'Solicitud ' + esc(s.id), nuevo ? 'Al guardar avisa en el monitor de obras' : esc(s.quien || ''), cuerpo, () => {
     const d = { _fila: s._fila, titulo: val('sTit'), lugar: val('sLug'), quien: val('sQuien'), contacto: val('sCont'), plazo: val('sPlazo'), prioridad: val('sPri'), canal: val('sCanal'), oc: val('sOC') || '—', detalle: val('sDet') };
     if (nuevo) d.etapa = 'Nueva';
@@ -1111,6 +1121,7 @@ function formSol(s) {
     return guardarT('Solicitudes', d, nuevo ? 'Solicitud creada' : 'Solicitud guardada');
   }, nuevo ? null : () => cargar('borrarTabla', { tabla: 'Solicitudes', fila: s._fila }, 'Solicitud eliminada'));
   S.solActual = s;
+  document.querySelectorAll('[data-fsol]').forEach(async a => { try { const src = await api('fotoSolicitud', { id: s.id, foto: a.dataset.fsol, mini: true }); if (typeof src === 'string') a.innerHTML = `<img alt="${a.textContent}" src="${src}" style="width:100%;height:100%;object-fit:cover">`; } catch (e) {} });
   const u = $('#sUsar'); if (u) u.onclick = () => { const m = val('sMsg'); if (!m) return; $('#sDet').value = m; if (!val('sTit')) $('#sTit').value = m.split(/\n|\.|,/)[0].slice(0, 70); };
 }
 // Las solicitudes nuevas se crean a través de la app de avisos (misma clave) para que llegue la notificación a los supervisores
@@ -1779,13 +1790,13 @@ $('#fAcceso').addEventListener('submit', async e => {
   if (!clave) { err.textContent = 'Ingresa la clave.'; return; }
   lsSet('vkf_url', API_URL ? '' : url); lsSet('vkf_clave', clave);
   b.disabled = true; b.textContent = 'Conectando…'; err.textContent = '';
-  try { S.datos = await api('datos'); entrarApp(); }
+  try { S.viejo = false; S.datos = await api('datos'); guardarCopia(); entrarApp(); }
   catch (x) { err.textContent = x.message === 'Failed to fetch' ? 'No pude conectar. Revisa la URL y que el acceso sea “Cualquier usuario”.' : x.message; lsSet('vkf_clave', ''); $('.box').classList.remove('shake'); void $('.box').offsetWidth; $('.box').classList.add('shake'); }
   finally { b.disabled = false; b.textContent = 'Entrar'; }
 });
 
 function entrarApp() { $('#acceso').classList.add('hidden'); $('#app').classList.remove('hidden'); $('#bandaDemo').classList.toggle('hidden', !S.demo); render(); }
-function salir() { lsSet('vkf_clave', ''); S = Object.assign(S, { datos: null, demo: false, mes: null }); $('#app').classList.add('hidden'); $('#acceso').classList.remove('hidden'); $('#campoUrl').classList.toggle('hidden', !!API_URL); if (!API_URL) $('#iUrl').value = lsGet('vkf_url'); }
+function salir() { lsSet('vkf_clave', ''); lsSet('vkf_datos', ''); S.viejo = false; S = Object.assign(S, { datos: null, demo: false, mes: null }); $('#app').classList.add('hidden'); $('#acceso').classList.remove('hidden'); $('#campoUrl').classList.toggle('hidden', !!API_URL); if (!API_URL) $('#iUrl').value = lsGet('vkf_url'); }
 
 let _w = innerWidth; addEventListener('resize', () => { if ((_w < 760) !== (innerWidth < 760) && S.datos) render(); _w = innerWidth; });
 
@@ -1794,7 +1805,7 @@ document.addEventListener('click', async e => { if (e.target.id === 'bInstalar' 
 
 /* ---------- inicio ---------- */
 (function init() {
-  if (urlApi() && lsGet('vkf_clave')) { entrarApp(); cargar(); }
+  if (urlApi() && lsGet('vkf_clave')) { try { S.datos = JSON.parse(lsGet('vkf_datos') || 'null'); S.viejo = !!S.datos; } catch (e) {} entrarApp(); cargar(); }
   else salir();
 })();
 
